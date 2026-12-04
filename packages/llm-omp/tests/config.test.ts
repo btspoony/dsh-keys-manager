@@ -5,7 +5,7 @@
  * `volatileForm` + `projectForm` over `plainConfig(cordis config)`: only fields
  * below a `.volatile()` node are visible, and the descriptor's `value` carries
  * the schema defaults. Consumers that list *configured* providers decide by
- * `getPath(namespace.value, ['providers', 'cursor'])`, so this file reproduces
+ * `getPath(namespace.value, ['providers', '<route>'])`, so this file reproduces
  * that projection structurally — `@deepseek-ai/dsh-settings` exposes only its
  * seam, not the form helpers, and this package does not depend on it.
  */
@@ -28,7 +28,6 @@ import {
   Config,
   TRANSPORT_UNAVAILABLE,
   apply,
-  cursorCatalogModels,
   devinCatalogModels,
   factoryDroidCatalogModels,
   gitlabDuoAgentCatalogModels,
@@ -37,7 +36,6 @@ import {
   TRANSPORT_PROVIDERS,
 } from '../src/index.js'
 import type { TransportModelProfile } from '../src/index.js'
-import { CURSOR_MODELS } from '../src/catalog/cursor.js'
 import { DEVIN_MODELS } from '../src/catalog/devin.js'
 import { FACTORY_DROID_MODELS } from '../src/catalog/factory-droid.js'
 import { GITLAB_DUO_MODELS } from '../src/catalog/gitlab-duo.js'
@@ -75,7 +73,7 @@ function getPath(value: unknown, path: readonly string[]): unknown {
 }
 
 describe('Config', () => {
-  it('projects default profiles for both routes with no user write', () => {
+  it('projects default profiles for the routes with no user write', () => {
     // A guard on the shipped default, not proof of the live projection: the
     // real path runs `settings.describe` over a mounted plugin entry, which
     // this package cannot construct offline (and does not depend on). The
@@ -84,7 +82,6 @@ describe('Config', () => {
 
     expect(value).toEqual({
       providers: {
-        cursor: { models: [] },
         devin: { models: [] },
         'antigravity-cli': { models: [] },
         'factory-droid': { models: [] },
@@ -92,10 +89,8 @@ describe('Config', () => {
         'gitlab-duo-agent': { models: [] },
       },
     })
-    expect(getPath(value, ['providers', 'cursor'])).toBeDefined()
     expect(getPath(value, ['providers', 'devin'])).toBeDefined()
     // `configuredProvidersOf` keeps a provider when its settings path resolves.
-    expect(getPath(value, ['providers', 'cursor']) !== undefined).toBe(true)
     expect(getPath(value, ['providers', 'devin']) !== undefined).toBe(true)
     expect(getPath(value, ['providers']) !== undefined).toBe(true)
     expect(getPath(value, ['providers', 'antigravity-cli']) !== undefined).toBe(true)
@@ -110,7 +105,6 @@ describe('Config', () => {
     const resolved = Config({}) as unknown as { providers: { get(): unknown } }
 
     expect(resolved.providers.get()).toEqual({
-      cursor: { models: [] },
       devin: { models: [] },
       'antigravity-cli': { models: [] },
       'factory-droid': { models: [] },
@@ -123,7 +117,7 @@ describe('Config', () => {
     const models = [{ id: 'claude-4.5-sonnet', name: 'Claude Sonnet 4.5' }]
     const devin = [{ id: 'swe-1-6', name: 'SWE-1.6' }]
 
-    expect(getPath(describeValue({ providers: { cursor: { models } } }), ['providers', 'cursor', 'models'])).toEqual(models)
+    expect(getPath(describeValue({ providers: { 'gitlab-duo': { models } } }), ['providers', 'gitlab-duo', 'models'])).toEqual(models)
     expect(getPath(describeValue({ providers: { devin: { models: devin } } }), ['providers', 'devin', 'models'])).toEqual(
       devin,
     )
@@ -132,15 +126,6 @@ describe('Config', () => {
 })
 
 describe('catalog projections', () => {
-  it('projects every cursor row as an id/name pair', () => {
-    const models = cursorCatalogModels()
-
-    expect(models).toHaveLength(CURSOR_MODELS.length)
-    expect(models[0]).toEqual({ id: CURSOR_MODELS[0]!.id, name: CURSOR_MODELS[0]!.name })
-    expect(Object.keys(models[0]!)).toEqual(['id', 'name'])
-  })
-
-
   it('projects the 16 gitlab-duo proxy rows as id/name pairs', () => {
     const models = gitlabDuoCatalogModels()
 
@@ -215,10 +200,9 @@ function fakeHost(
   const providers: { provider: string; settingsPath: readonly string[] }[] = []
   const flows: RegisteredHost['flows'][number][] = []
   const warnings: string[] = []
-  // All six records by default, so the registration-order pins below see the
+  // All five records by default, so the registration-order pins below see the
   // full post-reconcile set; the signed-in tests overwrite `records`.
   const records = [
-    'llm-omp-transports/cursor',
     'llm-omp-transports/devin',
     'llm-omp-transports/antigravity-cli',
     'llm-omp-transports/factory-droid',
@@ -294,7 +278,7 @@ function fakeHost(
 }
 
 describe('apply registration', () => {
-  it('registers six adapters, six providers and six flows in the shipped order', () => {
+  it('registers five adapters, five providers and five flows in the shipped order', () => {
     const host = fakeHost()
 
     // A missing artifact must not fail registration: `apply` only wires lazy
@@ -302,7 +286,6 @@ describe('apply registration', () => {
     apply(host.ctx)
 
     expect(host.adapters.map(entry => entry.providers)).toEqual([
-      ['cursor'],
       ['devin'],
       [ANTIGRAVITY_CLI_ROUTE],
       ['factory-droid'],
@@ -310,7 +293,6 @@ describe('apply registration', () => {
       ['gitlab-duo-agent'],
     ])
     expect(host.providers.map(entry => entry.provider)).toEqual([
-      'cursor',
       'devin',
       ANTIGRAVITY_CLI_ROUTE,
       'factory-droid',
@@ -318,7 +300,6 @@ describe('apply registration', () => {
       'gitlab-duo-agent',
     ])
     expect(host.providers.map(entry => entry.settingsPath.join('.'))).toEqual([
-      'providers.cursor',
       'providers.devin',
       'providers.antigravity-cli',
       'providers.factory-droid',
@@ -326,7 +307,6 @@ describe('apply registration', () => {
       'providers.gitlab-duo-agent',
     ])
     expect(host.flows.map(flow => flow.key)).toEqual([
-      'llm-omp-transports/cursor',
       'llm-omp-transports/devin',
       'llm-omp-transports/antigravity-cli',
       'llm-omp-transports/factory-droid',
@@ -334,7 +314,6 @@ describe('apply registration', () => {
       'llm-omp-transports/gitlab-duo-agent',
     ])
     expect(host.flows.map(flow => flow.label)).toEqual([
-      'Cursor',
       'Devin',
       'Antigravity (agy)',
       'Factory Droid',
@@ -347,7 +326,7 @@ describe('apply registration', () => {
     const host = fakeHost()
     apply(host.ctx)
 
-    const adapter = host.adapters[3]!.adapter
+    const adapter = host.adapters[2]!.adapter
     expect(adapter).toBeInstanceOf(OmpFactoryDroidAdapter)
     expect((adapter as OmpFactoryDroidAdapter).providerInfo('factory-droid')).toEqual({
       id: 'factory-droid',
@@ -362,7 +341,7 @@ describe('apply registration', () => {
     const host = fakeHost()
     apply(host.ctx)
 
-    const adapter = host.adapters[4]!.adapter
+    const adapter = host.adapters[3]!.adapter
     expect(adapter).toBeInstanceOf(OmpGitLabDuoAdapter)
     expect((adapter as OmpGitLabDuoAdapter).providerInfo('gitlab-duo')).toEqual({
       id: 'gitlab-duo',
@@ -375,7 +354,7 @@ describe('apply registration', () => {
     const host = fakeHost()
     apply(host.ctx)
 
-    const adapter = host.adapters[5]!.adapter
+    const adapter = host.adapters[4]!.adapter
     expect(adapter).toBeInstanceOf(OmpGitLabDuoAgentAdapter)
     expect((adapter as OmpGitLabDuoAgentAdapter).providerInfo('gitlab-duo-agent')).toEqual({
       id: 'gitlab-duo-agent',
@@ -390,7 +369,7 @@ describe('apply registration', () => {
       providers: { get: () => ({ 'factory-droid': { models: [{ id: 'claude-fable-5.1', name: 'Fable 5.1' }] } }) },
     })
 
-    const adapter = host.adapters[3]!.adapter as OmpFactoryDroidAdapter
+    const adapter = host.adapters[2]!.adapter as OmpFactoryDroidAdapter
     expect((await adapter.listModels('factory-droid')).map(row => row.id)).toEqual(['claude-fable-5.1'])
     await expect(adapter.resolveModel('factory-droid', 'inkling')).rejects.toMatchObject({ code: 'UNKNOWN_MODEL' })
   })
@@ -399,7 +378,7 @@ describe('apply registration', () => {
     // source checkout without `pnpm build` fails the request, never registration.
     const host = fakeHost()
     apply(host.ctx)
-    const adapter = host.adapters[3]!.adapter as OmpFactoryDroidAdapter
+    const adapter = host.adapters[2]!.adapter as OmpFactoryDroidAdapter
     const chunks: StreamChunk[] = []
 
     await expect(
@@ -418,10 +397,9 @@ describe('apply registration', () => {
 })
 
 describe('signed-in reconcile', () => {
-  it('exports the six static entries frozen, in declaration order', () => {
+  it('exports the five static entries frozen, in declaration order', () => {
     expect(Object.isFrozen(TRANSPORT_PROVIDERS)).toBe(true)
     expect(TRANSPORT_PROVIDERS.map(entry => entry.provider)).toEqual([
-      'cursor',
       'devin',
       ANTIGRAVITY_CLI_ROUTE,
       'factory-droid',
@@ -445,14 +423,13 @@ describe('signed-in reconcile', () => {
     host.records.length = 0
     host.records.push(
       'llm-omp-transports/gitlab-duo',
-      'llm-omp-transports/cursor',
+      'llm-omp-transports/devin',
     )
     apply(host.ctx)
     await flushReconcile()
 
     expect(host.adapters.map(adapter => adapter.providers)).toEqual([
-      ['cursor'],
-      [],
+      ['devin'],
       [],
       [],
       ['gitlab-duo'],
@@ -467,28 +444,28 @@ describe('signed-in reconcile', () => {
     await flushReconcile()
     expect(host.providers).toEqual([])
 
-    host.records.push('llm-omp-transports/cursor')
-    host.emitRecordUpdated('llm-omp-transports/cursor')
+    host.records.push('llm-omp-transports/gitlab-duo')
+    host.emitRecordUpdated('llm-omp-transports/gitlab-duo')
     await flushReconcile()
 
-    expect(host.providers.map(entry => entry.provider)).toEqual(['cursor'])
-    expect(host.adapters[0]!.providers).toEqual(['cursor'])
-    expect(host.adapters.slice(1).every(adapter => adapter.providers.length === 0)).toBe(true)
+    expect(host.providers.map(entry => entry.provider)).toEqual(['gitlab-duo'])
+    expect(host.adapters[3]!.providers).toEqual(['gitlab-duo'])
+    expect(host.adapters.filter((_, index) => index !== 3).every(adapter => adapter.providers.length === 0)).toBe(true)
   })
 
   it('a grant removed after apply: the route leaves both sets', async () => {
     const host = fakeHost()
     apply(host.ctx)
     await flushReconcile()
-    expect(host.providers).toHaveLength(6)
+    expect(host.providers).toHaveLength(5)
 
     host.records.splice(host.records.indexOf('llm-omp-transports/devin'), 1)
     host.emitRecordUpdated('llm-omp-transports/devin')
     await flushReconcile()
 
     expect(host.providers.map(entry => entry.provider)).not.toContain('devin')
-    expect(host.adapters[1]!.providers).toEqual([])
-    expect(host.providers).toHaveLength(5)
+    expect(host.adapters[0]!.providers).toEqual([])
+    expect(host.providers).toHaveLength(4)
   })
 })
 
@@ -497,20 +474,20 @@ describe('reconcile degradation paths', () => {
     const host = fakeHost()
     apply(host.ctx)
     await flushReconcile()
-    expect(host.providers).toHaveLength(6)
+    expect(host.providers).toHaveLength(5)
 
     host.failReads(new Error('store gone'))
-    host.emitRecordUpdated('llm-omp-transports/cursor')
+    host.emitRecordUpdated('llm-omp-transports/devin')
     await flushReconcile()
 
     // The previous set survives; the listener swallowed the rejection.
-    expect(host.providers).toHaveLength(6)
-    expect(host.adapters.map(adapter => adapter.providers)).toHaveLength(6)
+    expect(host.providers).toHaveLength(5)
+    expect(host.adapters.map(adapter => adapter.providers)).toHaveLength(5)
     expect(host.adapters.every(adapter => adapter.providers.length === 1)).toBe(true)
     expect(host.warnings.filter(line => line.includes('provider reconcile failed'))).toHaveLength(1)
   })
 
-  it('a seam without listRecords keeps all six routes registered and warns once', async () => {
+  it('a seam without listRecords keeps all five routes registered and warns once', async () => {
     const host = fakeHost(undefined, { omitListRecords: true })
     host.records.length = 0
     apply(host.ctx)
@@ -518,7 +495,7 @@ describe('reconcile degradation paths', () => {
 
     // No reconcile ran: the initial all-or-nothing registration is the live set.
     expect(host.providers.map(entry => entry.provider)).toEqual(TRANSPORT_PROVIDERS.map(entry => entry.provider))
-    expect(host.adapters).toHaveLength(6)
+    expect(host.adapters).toHaveLength(5)
     expect(host.adapters.every(adapter => adapter.providers.length === 1)).toBe(true)
     expect(host.warnings.filter(line => line.includes('no listRecords'))).toHaveLength(1)
   })

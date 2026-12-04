@@ -4,49 +4,6 @@
   "piUtilsVersion": "19.4.2",
   "esbuildVersion": "0.28.2",
   "entries": {
-    "cursor": {
-      "entry": "lib/omp/cursor.mjs",
-      "metafile": "lib/omp/cursor.metafile.json",
-      "moduleCount": 156,
-      "bytes": 1586456,
-      "piUtilsShim": "scripts/omp-shim/pi-utils.ts",
-      "shimImports": {
-        "pi-utils": [
-          "$env",
-          "$flag",
-          "*",
-          "LRUCache",
-          "asRecord",
-          "classifyJsonPrefix",
-          "errorMessage",
-          "escapeXmlText",
-          "extractHttpStatusFromError",
-          "extractRetryHint",
-          "formatBytes",
-          "formatDuration",
-          "getLogsDir",
-          "isBunTestRuntime",
-          "isEnoent",
-          "isRecord",
-          "isRetryableError",
-          "isUnexpectedSocketCloseMessage",
-          "logger",
-          "parseJsonWithRepair",
-          "parseStreamingJsonThrottled",
-          "readBoundedBody",
-          "sanitizeText",
-          "stringifyJson",
-          "structuredCloneJSON",
-          "truncate",
-          "tryParseJson",
-          "wrapFetchForExtraCa"
-        ],
-        "bun-modules": [],
-        "bun-global": [
-          "Bun"
-        ]
-      }
-    },
     "devin": {
       "entry": "lib/omp/devin.mjs",
       "metafile": "lib/omp/devin.metafile.json",
@@ -367,14 +324,9 @@
     ]
   },
   "sourceHashes": {
-    "@oh-my-pi/pi-ai/src/providers/cursor.ts": "sha256:b9c464b800971c124490eda80ce3243f434cf414d7751d234837f064f07b243a",
-    "@oh-my-pi/pi-catalog/src/discovery/cursor-proto.ts": "sha256:1079721f5231dbaf94b944fe6b1342e86ad72eedd8af319ff6a4ee883c73f9ec",
     "@oh-my-pi/pi-catalog/src/models.json": "sha256:57b1026bd01d473d4c09aa5f3c715949aa8298e31db9caebc21d285597ed3f28",
-    "@oh-my-pi/pi-catalog/src/wire/cursor.ts": "sha256:1fead4198e3622d8d0b40ea83cb718f2927cf51a05b598ffd048212aa1a7e886",
-    "@oh-my-pi/pi-catalog/src/compat/rules/auth/cursor.kdl": "sha256:91e418257bb11fa6d32c0eadcbe2f25947d39ef2fcc0577fcf17de1694febe4b",
     "@oh-my-pi/pi-utils/src/json-lexer.ts": "sha256:c3ccb7932cd36a39db5c6a2f0cd331c8f91dddb56e621aa29b1f61b4c35757ef",
     "@oh-my-pi/pi-utils/src/json-parse.ts": "sha256:9a5dc5dd2a180fae6066ada73bde5cf3652c1853cf249ca862d60a6631538893",
-    "@oh-my-pi/pi-ai/src/providers/cursor-external-tool-handoff.md": "sha256:620487ffda8ccfb39fa60700d9aae63a752c8f4359cf0939ddb125734d668b5d",
     "@oh-my-pi/pi-ai/src/providers/devin.ts": "sha256:8a7b8e87a8037e9232c7b14ec271bdac791618c6d37e7d5aabf8c39d2a55eab7",
     "@oh-my-pi/pi-catalog/src/discovery/devin.ts": "sha256:caa0c87a9b2bea7971c0203f601d8f0cfbe23ccbee99f2fdd1e2ff29033bb787",
     "@oh-my-pi/pi-catalog/src/compat/collapse.ts": "sha256:8ec7910009ea5c3a0294c4d665f3734f6ee4ecaa0e97f9a6484e4ca95c4c1bf4",

@@ -4,8 +4,8 @@
  *
  * omp ships TypeScript sources that import a Bun-oriented utility package; the
  * two login flows themselves are Node-portable (`fetch`, timers, crypto). The
- * build swaps that package for this module, the same way the Cursor transport
- * bundle does (`packages/llm-omp/scripts/omp-shim/pi-utils.ts`), but the
+ * build swaps that package for this module, the same way the transport bundles
+ * do (`packages/llm-omp/scripts/omp-shim/pi-utils.ts`), but the
  * surface is smaller: a sign-in needs env access, logging and three error
  * predicates, not the streaming JSON parser.
  *

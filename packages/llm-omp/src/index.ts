@@ -3,23 +3,23 @@
  * cannot be expressed through DSH's provider *configuration* surfaces.
  *
  * The plugin registers its own routes on the `llm` seam, so nothing here depends
- * on an upstream DSH change. It serves six routes — `cursor`, `devin`,
+ * on an upstream DSH change. It serves five routes — `devin`,
  * `antigravity-cli`, `factory-droid`, `gitlab-duo` and `gitlab-duo-agent` — and
  * per run it:
  *
- * - registers the bundled omp adapters (`lib/omp/cursor.mjs`, `devin.mjs`,
+ * - registers the bundled omp adapters (`lib/omp/devin.mjs`,
  *   `antigravity-cli.mjs`, …, imported lazily so an install without an artifact
  *   still loads), each with an access resolver that reads and refreshes its own
  *   `llm-omp-transports/<route>` grant through `ctx.credentials`;
  * - declares every route as configurable, so the Models settings page has a
  *   profile entry for each;
- * - registers one authorization flow per route: a browser sign-in plus poll for
- *   Cursor, a paste-the-callback prompt for Devin, the `agy` CLI login for
- *   Antigravity, and the route-specific flows for Factory and GitLab.
+ * - registers one authorization flow per route: a paste-the-callback prompt for
+ *   Devin, the `agy` CLI login for Antigravity, and the route-specific flows
+ *   for Factory and GitLab.
  *
  * DSH ships no generic flow browser, so a surface that wants a "Sign in"
- * button calls the route's own begin function ({@link beginCursorSignIn} and
- * its siblings). The keys-manager Web page is that surface.
+ * button calls the authorization seam's begin function with the route's key.
+ * The keys-manager Web page is that surface.
  *
  * Upstream omp 19.3+ removed the Cloud Code Assist OAuth transports
  * (`google-gemini-cli` / `google-antigravity`); those routes are not registered
@@ -34,7 +34,6 @@ import type { AdapterRegistrationHandle, DirectoryRegistrationHandle, LlmConfigu
 import z from '@deepseek-ai/schemastery'
 
 import {
-  CURSOR_ROUTE,
   DEVIN_ROUTE,
   FACTORY_DROID_CREDENTIAL_KEY,
   FACTORY_DROID_ROUTE,
@@ -48,7 +47,6 @@ import {
   ANTIGRAVITY_CLI_ROUTE,
   ANTIGRAVITY_CLI_TRANSPORT_ROUTE,
   OmpAntigravityCliAdapter,
-  OmpCursorAdapter,
   OmpDevinAdapter,
   OmpFactoryDroidAdapter,
   OmpGitLabDuoAdapter,
@@ -61,15 +59,10 @@ import { createFactoryDroidAccess, readFactoryDroidGrant } from './factory-droid
 import { GitLabAuthError, loginGitLab, loginGitLabDuo } from './gitlab/auth.js'
 import type { GitLabFetch } from './gitlab/auth.js'
 import { createGitLabDuoAccess, createGitLabDuoAgentAccess } from './gitlab/credentials.js'
-import { CURSOR_MODELS } from './catalog/cursor.js'
 import { FACTORY_DROID_MODELS } from './catalog/factory-droid.js'
 import { GITLAB_DUO_MODELS } from './catalog/gitlab-duo.js'
 import { GITLAB_DUO_AGENT_MODELS } from './catalog/gitlab-duo-agent.js'
 import { ANTIGRAVITY_CLI_MODELS } from './catalog/antigravity-cli.js'
-import { loginCursor } from './cursor/auth.js'
-import type { CursorFetch } from './cursor/auth.js'
-import { CURSOR_CREDENTIAL_KEY, createCursorAccess } from './cursor/credentials.js'
-import type { CredentialRecordsLike } from './cursor/credentials.js'
 import { DevinAuthError, loginDevin } from './devin/auth.js'
 import type { DevinFetch, DevinGrant } from './devin/auth.js'
 import { readDevinCliCredentials } from './devin/cli-credentials.js'
@@ -77,6 +70,7 @@ import { DEVIN_CREDENTIAL_KEY, createDevinAccess } from './devin/credentials.js'
 import { currentDevinRows, devinRows } from './devin/discovery.js'
 import type { DevinCatalogOptions } from './devin/discovery.js'
 import { ANTIGRAVITY_CLI_CREDENTIAL_KEY, createAntigravityCliAccess } from './antigravity/credentials.js'
+import type { CredentialRecordsLike } from './transport/credentials.js'
 
 /** Machine code for a transport artifact that cannot be loaded. */
 export const TRANSPORT_UNAVAILABLE = 'TRANSPORT_UNAVAILABLE'
@@ -102,7 +96,6 @@ export interface TransportProviderProfile {
 
 /** The route ids this plugin registers, in registration order. */
 type TransportRouteId =
-  | 'cursor'
   | 'devin'
   | 'antigravity-cli'
   | 'factory-droid'
@@ -111,7 +104,6 @@ type TransportRouteId =
 
 /** The `providers` profile a volatile config reference snapshots. */
 export interface TransportProvidersProfile {
-  cursor?: TransportProviderProfile
   devin?: TransportProviderProfile
   'antigravity-cli'?: TransportProviderProfile
   'factory-droid'?: TransportProviderProfile
@@ -128,8 +120,8 @@ export interface ConfigReference<T> {
  * Plugin configuration.
  *
  * @remarks
- * `providers.cursor` is the route's entry in the configurable-provider
- * directory (`CURSOR_PROVIDER.settingsPath`). Consumers that list *configured*
+ * `providers.<route>` is each route's entry in the configurable-provider
+ * directory (its `settingsPath`). Consumers that list *configured*
  * providers decide by that settings path, so the entry must resolve with no
  * user write; the node is `.volatile()` because `settings.describe` only
  * projects declared fields below a volatile ancestor. A volatile node arrives
@@ -144,16 +136,6 @@ export interface Config {
 export const Config = z.object({
   providers: z
     .object({
-      cursor: z.object({
-        models: z
-          .array(
-            z.object({
-              id: z.string(),
-              name: z.string(),
-            }),
-          )
-          .default([]),
-      }),
       devin: z.object({
         models: z
           .array(
@@ -206,7 +188,6 @@ export const Config = z.object({
       }),
     })
     .default({
-      cursor: { models: [] },
       devin: { models: [] },
       'antigravity-cli': { models: [] },
     })
@@ -214,25 +195,11 @@ export const Config = z.object({
 })
 
 /**
- * The full Cursor catalog, projected for host-side configuration surfaces.
- *
- * @remarks
- * `listModels` answers with the configured allow-list, so a picker cannot
- * discover the models a narrowed route could still advertise. The transport
- * package exports the unfiltered projection instead of adding a service or a
- * package subpath.
- */
-export function cursorCatalogModels(): TransportCatalogModel[] {
-  return CURSOR_MODELS.map(row => ({ id: row.id, name: row.name }))
-}
-
-/**
  * The full Devin catalog, projected for host-side configuration surfaces.
  *
  * @remarks
- * The twin of {@link cursorCatalogModels}: the root keys-manager's model picker
- * needs the unfiltered rows even when `providers.devin.models` narrows what the
- * route advertises.
+ * The root keys-manager's model picker needs the unfiltered rows even when
+ * `providers.devin.models` narrows what the route advertises.
  */
 export function devinCatalogModels(): TransportCatalogModel[] {
   // The roster the route serves now: the account's discovered models once a
@@ -318,16 +285,7 @@ export const name = 'llm-omp-transports'
  */
 export const inject = ['llm', 'credentials', 'authorization']
 
-/** The route's Models-page entry: Cursor is served by this adapter, not by configuration alone. */
-const CURSOR_PROVIDER = {
-  provider: CURSOR_ROUTE,
-  displayName: 'Cursor',
-  settingsNs: 'llm-omp-transports',
-  settingsPath: ['providers', 'cursor'],
-  declared: false,
-} as const
-
-/** The route's Models-page entry, beside {@link CURSOR_PROVIDER}. */
+/** The route's Models-page entry. */
 const DEVIN_PROVIDER = {
   provider: DEVIN_ROUTE,
   displayName: 'Devin',
@@ -374,11 +332,11 @@ const GITLAB_DUO_AGENT_PROVIDER = {
 
 /** The authorization seam surface this plugin registers a flow on. */
 interface AuthorizationLike {
-  registerFlow(flow: CursorAuthorizationFlow): unknown
+  registerFlow(flow: TransportAuthorizationFlow): unknown
   begin(request: {
     key: string
     method?: string
-    interaction: CursorSignInInteraction
+    interaction: TransportSignInInteraction
     signal?: AbortSignal
   }): Promise<{ status: 'authorized' | 'cancelled' }>
 }
@@ -393,90 +351,30 @@ export interface AuthorizationPrompt {
 }
 
 /** What a running flow is given, narrowed to what these flows call. */
-export interface CursorAuthorizationSession {
+export interface TransportAuthorizationSession {
   readonly method: string
   /** Aborted when the caller withdraws the attempt. */
   readonly signal: AbortSignal
   /** Report the page the human must open, or what is happening. */
   notify(notice: { message: string; url?: string; code?: string }): void
-  /** Ask the human for a value; Cursor's flow never needs it, Devin's paste does. */
+  /** Ask the human for a value; Devin's paste flow does, the notify-only flows do not. */
   prompt(prompt: AuthorizationPrompt): Promise<string>
   /** Commit the grant; the seam rejects an attempt that was cancelled meanwhile. */
   commit(record: { kind: 'grant'; payload: unknown }): Promise<void>
 }
 
 /** One registered flow, as the seam declares it. */
-export interface CursorAuthorizationFlow {
+export interface TransportAuthorizationFlow {
   readonly key: string
   readonly label: string
   readonly methods: readonly [{ id: string; label: string }, ...{ id: string; label: string }[]]
-  run(session: CursorAuthorizationSession): Promise<void>
+  run(session: TransportAuthorizationSession): Promise<void>
 }
 
-/** The interaction a {@link beginCursorSignIn} caller supplies (shape of `AuthorizationInteraction`). */
-export interface CursorSignInInteraction {
+/** The interaction an authorization-seam caller supplies (shape of `AuthorizationInteraction`). */
+export interface TransportSignInInteraction {
   notify(notice: { message: string; url?: string; code?: string }): void
   prompt(prompt: AuthorizationPrompt): Promise<string>
-}
-
-/** Test seams for the flow; the plugin uses the real network and timers. */
-export interface CursorFlowOptions {
-  readonly fetch?: CursorFetch
-  readonly sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
-}
-
-/**
- * The `llm-omp-transports/cursor` sign-in flow.
- *
- * @remarks
- * Cursor's sign-in is one browser page plus a poll: there is no loopback
- * callback and no device code, so the flow only ever *notifies* — it never
- * needs `session.prompt`. `session.signal` stops the poll and the profile read.
- */
-export function cursorAuthorizationFlow(options: CursorFlowOptions = {}): CursorAuthorizationFlow {
-  return {
-    key: CURSOR_CREDENTIAL_KEY,
-    label: 'Cursor',
-    methods: [{ id: 'oauth', label: 'Sign in with Cursor' }],
-    async run(session) {
-      const grant = await loginCursor({
-        fetch: options.fetch,
-        sleep: options.sleep,
-        signal: session.signal,
-        onAuthUrl: url =>
-          session.notify({ message: 'Open this page to sign in to Cursor, then come back; this window waits.', url }),
-      })
-      await session.commit({
-        kind: 'grant',
-        payload: {
-          access: grant.access,
-          refresh: grant.refresh,
-          expires: grant.expires,
-          // The seam validates the payload as a JSON value, so an absent
-          // identity field must be absent, not `undefined`.
-          ...(grant.email === undefined ? {} : { email: grant.email }),
-          ...(grant.accountId === undefined ? {} : { accountId: grant.accountId }),
-        },
-      })
-    },
-  }
-}
-
-/**
- * Start the Cursor sign-in for a host-side surface.
- *
- * @remarks
- * `ctx.authorization.begin` owns the one-attempt-per-key rule and checks that
- * the flow committed; this wrapper only fixes the key. The keys-manager Web
- * page is the first caller.
- */
-export function beginCursorSignIn(
-  ctx: Context,
-  interaction: CursorSignInInteraction,
-  signal?: AbortSignal,
-): Promise<{ status: 'authorized' | 'cancelled' }> {
-  const { authorization } = ctx as Context & { authorization: AuthorizationLike }
-  return authorization.begin({ key: CURSOR_CREDENTIAL_KEY, interaction, signal })
 }
 
 /** Test seams for the Devin flow; the plugin uses the real network and clock. */
@@ -497,7 +395,7 @@ export interface DevinFlowOptions {
  * The page cannot load (nothing listens there), and only a code plus an
  * optional state travel back through `session.prompt`.
  */
-export function devinAuthorizationFlow(options: DevinFlowOptions = {}): CursorAuthorizationFlow {
+export function devinAuthorizationFlow(options: DevinFlowOptions = {}): TransportAuthorizationFlow {
   return {
     key: DEVIN_CREDENTIAL_KEY,
     label: 'Devin',
@@ -611,7 +509,7 @@ async function bundledAntigravityLogin(): Promise<AntigravityLoginModule> {
  *
  * @returns the flow the authorization seam registers.
  */
-export function antigravityCliAuthorizationFlow(): CursorAuthorizationFlow {
+export function antigravityCliAuthorizationFlow(): TransportAuthorizationFlow {
   return {
     key: ANTIGRAVITY_CLI_CREDENTIAL_KEY,
     label: 'Antigravity (agy)',
@@ -676,7 +574,7 @@ export interface FactoryDroidFlowOptions {
  * cancellation). The committed payload carries the identity the transport needs
  * for its API host alongside the tokens.
  */
-export function factoryDroidAuthorizationFlow(options: FactoryDroidFlowOptions = {}): CursorAuthorizationFlow {
+export function factoryDroidAuthorizationFlow(options: FactoryDroidFlowOptions = {}): TransportAuthorizationFlow {
   return {
     key: FACTORY_DROID_CREDENTIAL_KEY,
     label: 'Factory Droid',
@@ -746,7 +644,7 @@ export interface GitLabFlowOptions {
  * rule's instructions (register your own OAuth app or use a `GITLAB_TOKEN` PAT)
  * and leaves the paste prompt as the only path — never a silent port change.
  */
-export function gitlabDuoAuthorizationFlow(options: GitLabFlowOptions = {}): CursorAuthorizationFlow {
+export function gitlabDuoAuthorizationFlow(options: GitLabFlowOptions = {}): TransportAuthorizationFlow {
   return {
     key: GITLAB_DUO_CREDENTIAL_KEY,
     label: 'GitLab Duo',
@@ -810,7 +708,7 @@ export function gitlabDuoAuthorizationFlow(options: GitLabFlowOptions = {}): Cur
  * listener, it is the only thing tying the pasted code to this attempt — and the
  * exchange echoes the vscode redirect the client is registered with.
  */
-export function gitlabDuoAgentAuthorizationFlow(options: GitLabFlowOptions = {}): CursorAuthorizationFlow {
+export function gitlabDuoAgentAuthorizationFlow(options: GitLabFlowOptions = {}): TransportAuthorizationFlow {
   return {
     key: GITLAB_DUO_AGENT_CREDENTIAL_KEY,
     label: 'GitLab Duo Agent',
@@ -876,9 +774,8 @@ export function gitlabDuoAgentAuthorizationFlow(options: GitLabFlowOptions = {})
  * request and its failure reaches that request as a typed `LlmError`.
  */
 function bundledTransport<Model, Options>(
-  artifact: 'cursor' | 'devin' | 'antigravity-cli' | 'factory-droid' | 'gitlab-duo' | 'gitlab-duo-agent',
+  artifact: 'devin' | 'antigravity-cli' | 'factory-droid' | 'gitlab-duo' | 'gitlab-duo-agent',
   exportName:
-    | 'streamCursor'
     | 'streamDevin'
     | 'streamAntigravityCli'
     | 'streamFactoryDroid'
@@ -905,29 +802,13 @@ function bundledTransport<Model, Options>(
 }
 
 /**
- * Build the Cursor adapter this plugin registers.
+ * Build the Devin adapter this plugin registers.
  *
  * @remarks
  * Exported so a host-side surface can reach the route and its catalog without
  * going through registration, and so the wiring is testable with a fake
- * credential store. The transport is the bundled artifact, still loaded only on
- * the first request.
- */
-export function createCursorAdapter(credentials: CredentialRecordsLike, models?: () => readonly string[] | undefined): OmpCursorAdapter {
-  return new OmpCursorAdapter({
-    access: createCursorAccess(credentials),
-    transport: bundledTransport('cursor', 'streamCursor', 'Cursor'),
-    ...(models === undefined ? {} : { models }),
-  })
-}
-
-/**
- * Build the Devin adapter this plugin registers.
- *
- * @remarks
- * The twin of {@link createCursorAdapter}: the record resolver only reads (the
- * rule has no refresh), and the bundled artifact still loads on the first
- * request.
+ * credential store. The record resolver only reads (the rule has no refresh),
+ * and the bundled artifact still loads on the first request.
  */
 export function createDevinAdapter(credentials: CredentialRecordsLike, models?: () => readonly string[] | undefined): OmpDevinAdapter {
   return new OmpDevinAdapter({
@@ -1041,7 +922,6 @@ export function createFactoryDroidAdapter(
  * sign-in entry reachable on the Keys Manager page.
  */
 export const TRANSPORT_PROVIDERS: readonly LlmConfigurableProvider[] = Object.freeze([
-  CURSOR_PROVIDER,
   DEVIN_PROVIDER,
   ANTIGRAVITY_CLI_PROVIDER,
   FACTORY_DROID_PROVIDER,
@@ -1051,7 +931,6 @@ export const TRANSPORT_PROVIDERS: readonly LlmConfigurableProvider[] = Object.fr
 
 /** The credential record each {@link TRANSPORT_PROVIDERS} entry is keyed by (same order). */
 const TRANSPORT_CREDENTIAL_KEYS = [
-  CURSOR_CREDENTIAL_KEY,
   DEVIN_CREDENTIAL_KEY,
   ANTIGRAVITY_CLI_CREDENTIAL_KEY,
   FACTORY_DROID_CREDENTIAL_KEY,
@@ -1075,16 +954,14 @@ export function apply(ctx: Context, config: Config = {}): void {
   // from `listModels`/`stream`, which would take the whole route down.
   const models = (route: TransportRouteId) => (): readonly string[] | undefined =>
     providers?.get()[route]?.models?.flatMap(row => (typeof row?.id === 'string' ? [row.id] : []))
-  // Stable order: cursor/devin, then Antigravity ACP, Factory, then both GitLab
-  // routes — the proxy before its agent (the order the flow table and the
-  // registration suites pin). Every artifact stays lazy, so a missing one cannot
-  // fail `apply`.
+  // Stable order: devin, then Antigravity ACP, Factory, then both GitLab routes
+  // — the proxy before its agent (the order the flow table and the registration
+  // suites pin). Every artifact stays lazy, so a missing one cannot fail `apply`.
   //
   // Registration stays all-or-nothing (both seams reject an empty FIRST
   // registration), then `reconcile` shrinks both sets to the routes holding a
   // credential record, so an unsigned-in route appears in neither DSH list.
   const adapterHandles: AdapterRegistrationHandle[] = []
-  adapterHandles.push(ctx.llm.registerAdapter([CURSOR_ROUTE], createCursorAdapter(host.credentials, models('cursor'))))
   adapterHandles.push(ctx.llm.registerAdapter([DEVIN_ROUTE], createDevinAdapter(host.credentials, models('devin'))))
   adapterHandles.push(
     ctx.llm.registerAdapter(
@@ -1147,10 +1024,9 @@ export function apply(ctx: Context, config: Config = {}): void {
       ctx.logger?.warn?.('llm-omp-transports: the host exposes no credentials/record-updated subscription; the route set will not follow sign-in changes')
     }
   } else {
-    ctx.logger?.warn?.('llm-omp-transports: the credential seam exposes no listRecords; all seven routes stay registered')
+    ctx.logger?.warn?.('llm-omp-transports: the credential seam exposes no listRecords; all five routes stay registered')
   }
 
-  host.authorization.registerFlow(cursorAuthorizationFlow())
   host.authorization.registerFlow(devinAuthorizationFlow())
   host.authorization.registerFlow(antigravityCliAuthorizationFlow())
   host.authorization.registerFlow(factoryDroidAuthorizationFlow())
@@ -1159,7 +1035,6 @@ export function apply(ctx: Context, config: Config = {}): void {
 }
 
 export {
-  CURSOR_ROUTE,
   DEVIN_ROUTE,
   FACTORY_DROID_CREDENTIAL_KEY,
   FACTORY_DROID_ROUTE,
@@ -1187,6 +1062,5 @@ export { loginFactoryDroid } from './factory-droid/auth.js'
 export type { FactoryDroidGrant, FactoryDroidIdentity } from './factory-droid/auth.js'
 export { createFactoryDroidAccess } from './factory-droid/credentials.js'
 export type { FactoryDroidGrantPayload } from './factory-droid/credentials.js'
-export { CURSOR_CREDENTIAL_KEY } from './cursor/credentials.js'
 export { DEVIN_CREDENTIAL_KEY } from './devin/credentials.js'
 export { ANTIGRAVITY_CLI_CREDENTIAL_KEY } from './antigravity/credentials.js'

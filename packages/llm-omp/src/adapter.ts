@@ -1,9 +1,9 @@
 /**
  * Adapter for the omp-owned routes this plugin serves.
  *
- * Two routes share one shape: the provider speaks its own agent protocol
- * (Cursor's `agent.v1.AgentService/Run`, Devin's Connect-framed
- * `GetChatMessage`) through an omp build artifact in `lib/omp/*.mjs`. The
+ * Each route shares one shape: the provider speaks its own agent protocol
+ * (Devin's Connect-framed `GetChatMessage`) through an omp build artifact in
+ * `lib/omp/*.mjs`. The
  * transport is injected rather than imported so this module stays free of the
  * bundled artifacts and tests can replay recorded event scripts. A
  * {@link TransportRoute} carries what differs per route: the catalog, the
@@ -26,17 +26,14 @@ import type {
   StreamChunk,
 } from '@deepseek-ai/dsh-llm'
 
-import { CURSOR_MODELS } from './catalog/cursor.js'
 import { DEVIN_MODELS } from './catalog/devin.js'
 import { FACTORY_DROID_MODELS } from './catalog/factory-droid.js'
 import { GITLAB_DUO_MODELS } from './catalog/gitlab-duo.js'
 import { GITLAB_DUO_AGENT_MODELS } from './catalog/gitlab-duo-agent.js'
 import { ANTIGRAVITY_CLI_MODELS } from './catalog/antigravity-cli.js'
-import { CURSOR_CREDENTIAL_KEY } from './cursor/credentials.js'
 import { DEVIN_CREDENTIAL_KEY } from './devin/credentials.js'
 import {
   ANTIGRAVITY_CLI_PROFILE,
-  CURSOR_PROFILE,
   DEVIN_PROFILE,
   FACTORY_DROID_PROFILE,
   GITLAB_DUO_AGENT_PROFILE,
@@ -48,19 +45,15 @@ import {
   projectGitLabDuoAgentRequest,
   projectGitLabDuoRequest,
   projectAntigravityCliRequest,
-  projectRequest,
 } from './projection.js'
 import type { RouteProfile } from './projection.js'
 import type { OmpAssistantMessageEvent, OmpContext } from './omp.js'
 import type {
-  CursorModelRow,
   DevinModelRow,
   FactoryDroidModelRow,
   GitLabDuoAgentModelRow,
   GitLabDuoModelRow,
   GoogleModelRow,
-  OmpCursorModel,
-  OmpCursorOptions,
   OmpDevinModel,
   OmpDevinOptions,
   OmpFactoryDroidModel,
@@ -73,8 +66,6 @@ import type {
   OmpAntigravityCliOptions,
 } from './omp.js'
 
-/** The Cursor provider route this adapter owns. */
-export const CURSOR_ROUTE = 'cursor'
 /** The Devin provider route this adapter owns. */
 export const DEVIN_ROUTE = 'devin'
 /** The Antigravity ACP provider route this adapter owns. */
@@ -101,16 +92,6 @@ export const UNKNOWN_PROVIDER = 'UNKNOWN_PROVIDER'
  * advertisable again.
  */
 const INPUT_MODALITIES: readonly ModelModality[] = ['text']
-
-/** Display names for the catalog's reasoning efforts. */
-const EFFORT_NAMES: Readonly<Record<string, string>> = {
-  minimal: 'Minimal',
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
-  xhigh: 'Extra high',
-  max: 'Max',
-}
 
 /** The catalog fields every route's row must carry. */
 interface TransportRow {
@@ -145,7 +126,6 @@ export interface ProjectedTransportRequest<Model, Options> {
 export interface TransportRoute<Row extends TransportRow, Model, Options extends TransportOptions> {
   /** Provider id; also the registered route set the projection's profile accepts. */
   readonly id:
-    | 'cursor'
     | 'devin'
     | 'factory-droid'
     | 'gitlab-duo'
@@ -161,24 +141,6 @@ export interface TransportRoute<Row extends TransportRow, Model, Options extends
   readonly models: readonly Row[]
   /** Project one DSH request onto this route's transport arguments. */
   readonly project: (row: Row, options: GenerateOptions<string>) => ProjectedTransportRequest<Model, Options>
-  /**
-   * The row's advertised reasoning efforts.
-   *
-   * Cursor's rows carry `thinking.efforts`; Devin's rows advertise none (a
-   * selected effort is refused by its projection), so the route may omit this.
-   */
-  readonly efforts?: (row: Row) => readonly string[] | undefined
-}
-
-/** The Cursor route's facts. */
-export const CURSOR_TRANSPORT_ROUTE: TransportRoute<CursorModelRow, OmpCursorModel, OmpCursorOptions> = {
-  id: CURSOR_ROUTE,
-  displayName: 'Cursor',
-  credentialKey: CURSOR_CREDENTIAL_KEY,
-  profile: CURSOR_PROFILE,
-  models: CURSOR_MODELS,
-  project: projectRequest,
-  efforts: row => row.thinking?.efforts,
 }
 
 /** The Devin route's facts. */
@@ -325,8 +287,8 @@ export interface OmpAdapterOptions<Model, Options extends TransportOptions, Row 
    * Resolve the route's bearer token for one request.
    *
    * @remarks
-   * Asynchronous because it reads (and, for Cursor, refreshes) the route's
-   * credential through the credentials seam. The request signal is forwarded
+   * Asynchronous because it reads (and may refresh) the route's credential
+   * through the credentials seam. The request signal is forwarded
    * so an aborted turn can abandon a refresh instead of writing it late. Tests
    * inject a fake.
    */
@@ -352,7 +314,7 @@ export interface OmpAdapterOptions<Model, Options extends TransportOptions, Row 
    * `inferenceRegion`) with the grant, and the transport needs it as
    * `options.oauthIdentity` to pick the EU host. The base class merges whatever
    * this returns into the transport options, so a route that has no such data
-   * (cursor, devin, google, gitlab) simply omits it — the ignored-field contract
+   * (devin, google, gitlab) simply omits it — the ignored-field contract
    * the design chose over a route-specific adapter subclass.
    */
   identity?: () => Promise<Readonly<Record<string, unknown>> | undefined>
@@ -381,8 +343,8 @@ interface OmpRouteAdapterConfig<Row extends TransportRow, Model, Options extends
  * @remarks
  * The per-turn order is fixed: refuse an already-aborted turn, resolve the row,
  * project the request (refusals must not pay a credential read), read the
- * credential, validate it, then stream. Cursor's grant can be refreshed under
- * that read; Devin's resolver only reads.
+ * credential, validate it, then stream. A route's resolver may refresh the
+ * grant under that read; Devin's resolver only reads.
  */
 abstract class OmpTransportAdapter<
   Row extends TransportRow,
@@ -433,9 +395,8 @@ abstract class OmpTransportAdapter<
    * The id is echoed back (`id: provider`) so a caller sees the route it named,
    * but only for a route this adapter owns: a foreign id raises
    * {@link UNKNOWN_PROVIDER} instead of answering another provider's id with
-   * this route's display name. That guard is a deliberate tightening over the
-   * Cursor adapter's first behaviour (it once returned a display name for any
-   * id); it applies to every route and is pinned in both directions.
+   * this route's display name. That guard applies to every route and is pinned
+   * in both directions.
    */
   override providerInfo(provider: string): LlmProviderInfo {
     this.assertRoute(provider)
@@ -477,8 +438,7 @@ abstract class OmpTransportAdapter<
   private async *call(options: GenerateOptions<string>): AsyncGenerator<StreamChunk> {
     // Read the live signal each time: it can abort while the credential is read.
     const aborted = (): boolean => options.signal?.aborted === true
-    // An already-cancelled turn must not pay a credential read (nor, once Cursor
-    // refreshes, a CAS write) or open a stream.
+    // An already-cancelled turn must not pay a credential read or open a stream.
     if (aborted()) {
       yield abortedFinish()
       return
@@ -513,12 +473,11 @@ abstract class OmpTransportAdapter<
       apiKey: accessKey,
       ...(extras === undefined ? {} : extras),
     } as Options
-    yield* projectEvents(this.config.transport(request.model, request.context, transportOptions), options.signal, this.config.route.profile)
+    yield* projectEvents(this.config.transport(request.model, request.context, transportOptions), this.config.route.profile, options.signal)
   }
 
   /** Build the seam's exact-model metadata from one catalog row. */
   private modelInfo(provider: string, row: Row): LlmResolvedModelInfo {
-    const efforts = this.config.route.efforts?.(row) ?? []
     return {
       provider,
       id: row.id,
@@ -528,36 +487,11 @@ abstract class OmpTransportAdapter<
       // absent `context` as "capacity not stated", which is the truth here.
       ...(row.contextWindow === undefined ? {} : { context: { contextWindow: row.contextWindow } }),
       // No `defaultMaxTokens`. The seam materializes that number into
-      // `maxTokens` on every request that omits one; Cursor's wire has no
-      // per-request output-cap field, and Devin's projection forwards an
+      // `maxTokens` on every request that omits one; Devin's projection forwards an
       // explicit `maxTokens` but the transport already defaults to the row's
       // `maxTokens`. Advertising a default would only promise a cap nothing
       // enforces. Both catalogs apply their cap from the model object.
-      // Every effort list is advertised exactly as the catalog declares it. On
-      // a row with no `effortRouting` entry each advertised effort resolves to
-      // the same wire id — the row's own — so those selections are wire-level
-      // no-ops, exactly as in omp.
-      ...(efforts.length > 0
-        ? {
-            reasoning: {
-              efforts: efforts.map(effort => ({
-                id: ReasoningEffortId(effort),
-                name: EFFORT_NAMES[effort] ?? effort,
-              })),
-            },
-          }
-        : {}),
     }
-  }
-}
-
-/** The DSH llm adapter configuration for the Cursor route. */
-export type OmpCursorAdapterConfig = OmpAdapterOptions<OmpCursorModel, OmpCursorOptions, CursorModelRow>
-
-/** The Cursor adapter: the bundled `streamCursor` over the generated Cursor catalog. */
-export class OmpCursorAdapter extends OmpTransportAdapter<CursorModelRow, OmpCursorModel, OmpCursorOptions> {
-  constructor(options: OmpCursorAdapterConfig) {
-    super({ route: CURSOR_TRANSPORT_ROUTE, ...options })
   }
 }
 

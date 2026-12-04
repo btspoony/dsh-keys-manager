@@ -1,5 +1,5 @@
 /**
- * Node implementation of the `Bun` global object that the omp Cursor transport
+ * Node implementation of the `Bun` global object that the omp transports
  * graph reads directly (esbuild `inject` rewrites every free `Bun` identifier
  * to this module's export).
  *

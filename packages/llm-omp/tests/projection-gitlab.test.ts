@@ -72,8 +72,8 @@ async function collect(events: readonly OmpAssistantMessageEvent[], signal?: Abo
     (async function* () {
       yield* events
     })(),
-    signal,
     GITLAB_DUO_AGENT_PROFILE,
+    signal,
   )) {
     chunks.push(chunk)
   }
@@ -449,7 +449,6 @@ describe('projectGitLabDuoRequest', () => {
       (async function* () {
         yield* events
       })(),
-      undefined,
       PROXY_PROFILE,
     )) {
       chunks.push(chunk)

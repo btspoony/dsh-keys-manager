@@ -11,7 +11,7 @@
  * Every network call is a stubbed `fetch` and every sleep is a stub, so the
  * cadence and the deadlines are asserted without waiting.
  */
-import type { StoredCredentialRecord } from '../src/cursor/credentials.js'
+import type { StoredCredentialRecord } from '../src/transport/credentials.js'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -31,7 +31,7 @@ import {
   readFactoryDroidGrant,
 } from '../src/factory-droid/credentials.js'
 import { factoryDroidAuthorizationFlow } from '../src/index.js'
-import type { CredentialRecordsLike } from '../src/cursor/credentials.js'
+import type { CredentialRecordsLike } from '../src/transport/credentials.js'
 
 const NOW = 1_700_000_000_000
 

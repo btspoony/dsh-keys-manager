@@ -52,7 +52,6 @@ const GITLAB_DUO_STREAM_IMPORTERS = ['/pi-ai/src/providers/gitlab-duo.ts']
 
 /** One esbuild entry: the script to bundle and the artifact it writes. */
 const ENTRIES = [
-  { name: 'cursor', entry: join(scriptsDir, 'omp-entry.ts'), out: join(packageRoot, 'lib', 'omp', 'cursor.mjs') },
   { name: 'devin', entry: join(scriptsDir, 'omp-entry-devin.ts'), out: join(packageRoot, 'lib', 'omp', 'devin.mjs') },
   // The graph reaches omp's whole builtin provider registry (register-builtins →
   // anthropic → the 12.4 MB model catalog): 16.99 MB / 327 modules unbundled,
@@ -445,20 +444,13 @@ async function main() {
   const piUtilsVersion = JSON.parse(readFileSync(join(piUtilsRoot, 'package.json'), 'utf8')).version
 
   const tracked = {
-    '@oh-my-pi/pi-ai/src/providers/cursor.ts': join(piAiRoot, 'src/providers/cursor.ts'),
-    '@oh-my-pi/pi-catalog/src/discovery/cursor-proto.ts': join(piCatalogRoot, 'src/discovery/cursor-proto.ts'),
+    // The catalog tables are generated from this file; its hash is the
+    // provenance the generated catalogs record and the drift gates re-check.
     '@oh-my-pi/pi-catalog/src/models.json': join(piCatalogRoot, 'src/models.json'),
-    '@oh-my-pi/pi-catalog/src/wire/cursor.ts': join(piCatalogRoot, 'src/wire/cursor.ts'),
-    '@oh-my-pi/pi-catalog/src/compat/rules/auth/cursor.kdl': join(piCatalogRoot, 'src/compat/rules/auth/cursor.kdl'),
     // Real JSON algorithms the shim re-exports (not a reimplementation).
     '@oh-my-pi/pi-utils/src/json-lexer.ts': join(packageRootOf('@oh-my-pi/pi-utils'), 'src/json-lexer.ts'),
     '@oh-my-pi/pi-utils/src/json-parse.ts': join(packageRootOf('@oh-my-pi/pi-utils'), 'src/json-parse.ts'),
-    // The external-executor handoff text the wire fixture asserts verbatim.
-    '@oh-my-pi/pi-ai/src/providers/cursor-external-tool-handoff.md': join(
-      piAiRoot,
-      'src/providers/cursor-external-tool-handoff.md',
-    ),
-    // The second route's protocol surface: provider, Connect envelope, codecs,
+    // The route's protocol surface: provider, Connect envelope, codecs,
     // wire identity constants and the declarative auth rule.
     '@oh-my-pi/pi-ai/src/providers/devin.ts': join(piAiRoot, 'src/providers/devin.ts'),
     // The account-scoped catalog read the route's roster comes from, plus the

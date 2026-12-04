@@ -11,42 +11,17 @@ and the plugin page lists both bundle components
 |---|---|
 | npm package | `dsh-llm-omp-transports` |
 | Plugin id | `llm-omp-transports` |
-| Routes | `cursor`, `devin`, `antigravity-cli`, `factory-droid`, `gitlab-duo`, `gitlab-duo-agent` (the seam is provider-generic) |
-| Credential scope | `llm-omp-transports/<provider>` — one record per route (`cursor`, `devin`, `antigravity-cli`, `factory-droid`, `gitlab-duo`, `gitlab-duo-agent`) |
+| Routes | `devin`, `antigravity-cli`, `factory-droid`, `gitlab-duo`, `gitlab-duo-agent` (the seam is provider-generic) |
+| Credential scope | `llm-omp-transports/<provider>` — one record per route (`devin`, `antigravity-cli`, `factory-droid`, `gitlab-duo`, `gitlab-duo-agent`) |
 | Runtime | Node 24 (the bundle imports Node builtins only) |
 | License | MIT |
 
 The plugin registers its own route on the DSH `llm` seam, so it depends on no
 upstream DSH change. `@oh-my-pi/pi-ai` and `@oh-my-pi/pi-catalog` are used at
 **build time only**: the build inlines the pinned omp transports into one ESM
-artifact per route (`lib/omp/cursor.mjs`, `lib/omp/devin.mjs`), plus one shared
+artifact per route (`lib/omp/devin.mjs`), plus one shared
 artifacts for Antigravity CLI (`lib/omp/antigravity-cli.mjs` / `antigravity-login.mjs`), and the published
 package imports nothing from `@oh-my-pi/*` or `bun:*` at runtime.
-
-## Cursor support status
-
-- **Text streaming** — yes. Assistant text and usage are projected onto DSH's
-  `StreamChunk` stream.
-- **Reasoning streaming** — yes, with the catalog's effort routing. The
-  selected effort becomes the routed wire model id; an effort the model does
-  not advertise is refused with `UNSUPPORTED_REASONING_EFFORT`.
-- **Tool-call handoff** — yes, through DSH's tool loop. Cursor's server drives
-  execution over its exec channel, so the transport runs in external-executor
-  mode: an unhandled MCP call is emitted as an unresolved tool call and
-  answered with a handoff, DSH runs the tool, and the next request replays the
-  result from history. The adapter never executes a tool itself.
-- **Sign-in and refresh** — yes. The package registers the
-  `llm-omp-transports/cursor` authorization flow (a browser login page plus a
-  poll, no loopback callback and no device code) and refreshes an expiring
-  grant under the credential store's per-key lock. The Keys Manager Web page's
-  **Transport accounts** section is the surface that starts the flow.
-- **Models** — from the pinned catalog: the Cursor slice of
-  `@oh-my-pi/pi-catalog@18.18.8` (123 rows) is generated into
-  `src/catalog/cursor.ts` and served without a network call.
-- **Route** — `cursor`, declared configurable so the Models page has a profile
-  entry for it.
-- **Images** — not yet. The route advertises text-only input and refuses image
-  blocks with `CONTENT_UNSUPPORTED`; see [known limits](docs/known-limits.md).
 
 ## Devin support status
 
@@ -57,8 +32,7 @@ package imports nothing from `@oh-my-pi/*` or `bun:*` at runtime.
   with `UNSUPPORTED_REASONING_EFFORT`.
 - **Tool-call handoff** — yes, native to DSH's tool loop. The transport emits
   the call, finishes the turn `toolUse`, and DSH executes it; the result is
-  replayed from history on the next request. Unlike Cursor, no call is
-  transport-resolved, so nothing is filtered from the handoff.
+  replayed from history on the next request.
 - **Sign-in** — two methods. Either paste the callback: the pinned omp login is
   a declarative `oauth-code` rule whose loopback listener is Bun-only, so this
   package opens the authorize page and asks for the address the browser landed
@@ -74,7 +48,7 @@ package imports nothing from `@oh-my-pi/*` or `bun:*` at runtime.
   rather than the previous account's rows.
 - **Route** — `devin`, declared configurable so the Models page has a
   `providers.devin` profile with an allow-list.
-- **Images** — not yet, same as Cursor: text-only input, image blocks refused
+- **Images** — not yet: text-only input, image blocks refused
   with `CONTENT_UNSUPPORTED`.
 
 ## Google / Antigravity support status
@@ -145,7 +119,7 @@ next turn replays the result through the goal transcript.
   may import them: `tests/build.test.ts` checks that every static import of the
   shipped artifact is a Node builtin.
 - **Node 24 load.** The artifact is imported through a plain Node ESM loader
-  with no Bun global present, and must expose `streamCursor`. The Bun and
+  with no Bun global present, and must expose its stream export. The Bun and
   `@oh-my-pi/pi-utils` surface the bundled graph reaches is covered by the
   shims in `scripts/omp-shim/`; a missing shim symbol or a new shim category
   fails the build.
@@ -156,24 +130,17 @@ next turn replays the result through the goal transcript.
   committed manifest is unchanged after a build, so an omp bump that changes
   the contract shows up as a reviewable manifest diff before it can reach a
   request.
-- **Generated catalogs.** The model tables (`cursor`, `devin`,
+- **Generated catalogs.** The model tables (`devin`,
   `antigravity-cli`, `factory-droid`, `gitlab-duo`, `gitlab-duo-agent`) are
   generated from the pinned catalog and are not hand-edited. An omp or catalog
   bump requires `pnpm -C packages/llm-omp run generate:catalog`.
 
 ## Limits and risks
 
-- **Unofficial Cursor client.** The transport reuses Cursor's vendor-internal
-  OAuth client id and announces a released CLI build through the
-  `x-cursor-client-version` / `x-cursor-client-type` request identity. The MIT
-  license covers the code, not the service, so relying on this client carries a
-  terms-of-service (ToS) risk. If Cursor gates non-IDE clients (a `401`/`403`
-  on `Run` with a valid account), this transport stops until the product
-  decision recorded as stop condition **S4**.
-- **Real endpoints unverified.** The login, poll, refresh and agent endpoint
-  shapes are ported from the pinned omp sources; this repository's tests replay
-  recorded fixtures and never call Cursor, so live behavior is unverified until
-  it is exercised against a real account.
+- **Real endpoints unverified.** The login, refresh and agent endpoint shapes
+  are ported from the pinned omp sources; this repository's tests replay
+  recorded fixtures and never call the providers, so live behavior is
+  unverified until it is exercised against a real account.
 - **In-process checkpoint cache.** Per-conversation checkpoints live in a
   module-level, in-process LRU (128 conversations) inside the bundled omp
   transport. Nothing is persisted: an evicted or lost checkpoint rebuilds from
@@ -181,39 +148,26 @@ next turn replays the result through the goal transcript.
   multi-step tool turn must replay its history.
 - **Image input is advertised as text-only.** Forwarding is future work; until
   it lands the projection refuses non-text blocks instead of silently dropping
-  them. 100 of the pinned catalog's 123 rows claim image support but are
+  them. Many pinned catalog rows claim image support but are
   advertised text-only.
-- **Tool handoff uses DSH's external-executor mode.** A turn that needs a tool
-  stops at the handoff; the result is only replayed on the follow-up request.
-  Tool declarations travel as MCP definitions, and `toolHistory` is accepted
-  but cannot be replayed (the active tool set is the projection).
-- **Colliding DSH tools are aliased, not dropped.** The transport keeps
-  Cursor's own `read`/`bash`/`write`/`delete`/`ls`/`grep`/`todo` names off the
-  MCP advertisement, so a DSH tool with one of those names is advertised as
-  `dsh_<name>`; the event stream restores the DSH name on the tool call, while
-  history replay keeps the advertised alias so the follow-up request stays
-  consistent. The seven `dsh_<native>` names are reserved: a DSH tool that
-  already carries one is refused with `TOOL_ALIAS_COLLISION`, which fails the
-  whole request and requires renaming the tool. Any other tool name travels
-  unchanged. Cursor-native exec frames (`read`, `shell`, `write`, `delete`,
-  `grep`, `ls`, `diagnostics`, streamed edits) are still answered by the
-  transport with `Tool not available` and are **not** executed by DSH (live
-  reachability unverified).
-- **Advisory request knobs are ignored.** Cursor's agent protocol has no field
-  for an output cap, sampling temperature, stop sequences or an auxiliary-call
-  purpose; DSH's `maxTokens`, `temperature`, `stop` and `purpose` never reach
-  the wire, and Cursor applies the catalog output limit server-side.
+- **Tool handoff runs in DSH's own loop.** A turn that needs a tool ends with
+  the tool call; DSH's loop executes it and the result is replayed on the
+  follow-up request. Tool declarations travel as MCP definitions, and
+  `toolHistory` is accepted but cannot be replayed (the active tool set is the
+  projection).
+- **Advisory request knobs are ignored.** Each route forwards only the knobs
+  its wire carries; the rest of DSH's `maxTokens`/`temperature`/`stop`/
+  `purpose` never reaches the wire.
 - **Unofficial Devin client.** The transport presents the released Devin CLI
   identity (`ideName: "devin-cli"`, `ideType: "chisel"`, `ideVersion:
   "3000.11.205"`) and a `connect-go` client header the omp sources copy from the
-  CLI. Same posture as Cursor's S4: a first live turn rejected with `401`/`403`
-  stops the route until a product decision, never a retry under another
-  identity.
+  CLI. A first live turn rejected with `401`/`403` stops the route until a
+  product decision, never a retry under another identity.
 - **Attribution deviates on one call.** The Devin chat request must keep the
   transport's own `connect-go` client header — the backend gates on it. The
   header-less `GetUserJwt` handshake has no identity of its own, so the adapter
-  fills DSH's attribution `user-agent` only where a header is absent. Cursor's
-  requests keep full attribution.
+  fills DSH's attribution `user-agent` only where a header is absent. Other
+  routes' requests keep full attribution.
 - **Devin has no refresh.** The pinned rule declares `refresh "none"`, so the
   record is a static bearer with a derived `expires` (JWT `exp` minus five
   minutes, else one year). An expired or corrupt record is `REAUTH_REQUIRED`,
@@ -245,7 +199,7 @@ pnpm -C packages/llm-omp run generate:catalog
 ```
 
 `build` bundles the pinned omp graphs from the `scripts/omp-entry*.ts` entries
-into `lib/omp/*.mjs` (cursor, devin, antigravity-cli/login, factory-droid,
+into `lib/omp/*.mjs` (devin, antigravity-cli/login, factory-droid,
 gitlab-duo/agent) and rewrites `scripts/omp-manifest.json`; run it before
 `test` after a pin or shim change. CI runs the same sequence and then fails if
 the committed manifest drifted.

@@ -1,26 +1,10 @@
 # Known limits
 
 Current limits and risks of the `dsh-llm-omp-transports` component, as shipped
-for the `cursor`, `devin`, `antigravity-cli`, `factory-droid`,
+for the `devin`, `antigravity-cli`, `factory-droid`,
 `gitlab-duo` and `gitlab-duo-agent` routes. Details and rationale are in the
 [package README](../README.md); the bilingual plugin surface lives in the
 repository root docs.
-
-## Cursor client
-
-- The transport is an **unofficial Cursor client**. It reuses Cursor's
-  vendor-internal OAuth client id and presents a released CLI build's identity
-  (`x-cursor-client-version`, `x-cursor-client-type`).
-- The MIT license covers the code, not the service, so relying on this client
-  carries a terms-of-service (ToS) risk. If Cursor gates non-IDE clients
-  (`401`/`403` on `Run` with a valid account), the transport stops until the
-  decision recorded as stop condition **S4**.
-- The real Cursor endpoints and protocol behavior are **unverified**: tests
-  replay recorded fixtures and never call Cursor. Treat a first live sign-in
-  and turn as a manual check.
-- One grant per route is stored at `llm-omp-transports/cursor`. Expiry,
-  refresh rejection and removal are fail-loud: the route stops serving until
-  the account is signed in again from the Keys Manager page.
 
 ## Devin client
 
@@ -34,7 +18,7 @@ repository root docs.
 - **Attribution deviates on the handshake.** The chat request must keep the
   `connect-go` client header, so DSH's attribution `user-agent` is filled only
   where a request left the header absent (the header-less `GetUserJwt`
-  handshake). Cursor's requests keep full attribution.
+  handshake). Other routes' requests keep full attribution.
 - The real Devin endpoints and protocol behavior are **unverified**: tests drive
   Connect frames through the bundled transport with a stubbed `fetch` and never
   call Devin. Treat a first live sign-in and turn as a manual check.
@@ -143,18 +127,15 @@ repository root docs.
 
 ## Model coverage
 
-- Models come only from the pinned `@oh-my-pi/pi-catalog@19.4.2` Cursor
-  slice (123 rows). A model that Cursor adds later is unknown
-  (`UNKNOWN_MODEL`) until the pin and the generated table are refreshed.
-- Some catalog rows advertise reasoning efforts without routing them; on
-  those rows every advertised effort resolves to the row's own wire id, so
-  selecting an effort is a wire-level no-op (the same behavior as omp).
+- Models come from the generated catalogs of the pinned
+  `@oh-my-pi/pi-catalog@19.4.2` slices; a model the pin adds later is unknown
+  (`UNKNOWN_MODEL`) until the pin and the generated tables are refreshed.
 - **Image input is advertised as text-only.** Image and file blocks are
   refused with `CONTENT_UNSUPPORTED` rather than dropped; forwarding is future
   work. Many catalog rows claim image input but are advertised as
   text-only.
-- The Cursor route ignores `maxTokens`, `temperature`, `stop` and auxiliary
-  `purpose`: Cursor's agent protocol has no fields for them.
+- Each route ignores the request knobs its wire cannot carry (for example the
+  Antigravity CLI has no `maxTokens` field) rather than failing the call.
 - The Antigravity CLI catalog is generated from the pinned `antigravity-cli`
   provider rows; see `src/catalog/antigravity-cli.ts` and the drift gate in
   `tests/build-antigravity.test.ts`.
@@ -166,63 +147,15 @@ repository root docs.
 
 ## Turns and tools
 
-- Tool execution happens in DSH, not in the transport. An unhandled MCP call
-  ends the turn with a handoff; the result is replayed on the next request.
-  The adapter never runs a tool.
-- **Colliding DSH tools are aliased, not dropped.** The transport keeps
-  Cursor's own `read`/`bash`/`write`/`delete`/`ls`/`grep`/`todo` names off the
-  MCP advertisement, so a DSH tool with one of those names is advertised as
-  `dsh_<name>`; the event stream restores the DSH name on the tool call, while
-  history replay keeps the advertised alias so the follow-up request stays
-  consistent. The seven `dsh_<native>` names are reserved: a DSH tool that
-  already carries one is refused with `TOOL_ALIAS_COLLISION`, which fails the
-  whole request and requires renaming the tool. Any other tool name travels
-  unchanged. Cursor-native `read`, `shell` (batch and streamed),
-  `mini_swe_agent_bash`, `write` and `grep` exec frames are handed to DSH's own
-  tool loop the same way (unresolved call, result replayed on the next
-  request), translated into the DSH tool's parameters. Frames with no DSH
-  equivalent (`delete`, `ls`, `diagnostics`, background-shell spawn/stdin,
-  streamed edits) still have no handler: the transport answers them with "Tool
-  not available" and they are **not** executed by DSH (live reachability
-  unverified).
-- **The `pi*` exec frames have no handoff and are not gated client-side.**
-  `piReadArgs`/`piBashArgs`/`piEditArgs`/`piWriteArgs`/`piGrepArgs`/
-  `piFindArgs`/`piLsArgs` are dispatched whenever Cursor's server sends them.
-  The transport does declare its MCP tool set — the `requestContextArgs`
-  handshake answers with the projected `tools` list — but no exec-frame
-  capability is negotiated, so nothing suppresses these frames on the client
-  side and they *can* reach a live DSH session. Unanswered, each one
-  synthesizes a settled call and answers the server with a `Tool not available`
-  error result, so a turn that chooses one gains nothing. If one shows up in a
-  live seat it needs its own translation — the Pi result schemas differ from the
-  modern ones (`PiBashExecResult` carries `output`/`truncation`, not
-  `stdout`/`exitCode`).
-- A streamed shell frame that is handed off is answered with `start` →
-  `rejected` (handoff reason) → `exit` code 1 instead of running the command,
-  mirroring the batch branch's refusal. A server that needs streamed stdout to
-  keep the turn alive gets none, so such a turn ends on the reject.
-- The exec-frame handoff translation is **lossy**. DSH's `grep` has no parameter
-  for any of Cursor's `GrepArgs` refinements, so the handoff keeps only
-  `pattern`, `path` and `glob`→`include` and drops `caseInsensitive`,
-  `contextBefore`/`contextAfter`/`context`, `offset`, `headLimit`, `multiline`,
-  `sort`/`sortAscending`, `type`, `outputMode` and `sandboxPolicy`. Two of them
-  change the answer: `caseInsensitive` silently inverts to case-sensitive (a
-  request for "foo" stops matching "Foo"), and `offset` is the page cursor the
-  local tool would take as `skip`, so a page-2 request returns page 1 instead of
-  advancing.
-  `shell`'s millisecond budget is dropped and its working directory is folded
-  into the command as a leading `cd <dir> && …`, with the directory
-  single-quoted (POSIX `'\''` for an embedded quote) so a space or a
-  metacharacter cannot change the command. The model sees the DSH tool's own
-  schema, so a call that needed a dropped flag may behave differently than under
-  Cursor's native tool.
+- Tool execution happens in DSH, not in the transport. An unhandled tool call
+  ends the turn and DSH's tool loop runs the tool; the result is replayed on
+  the next request. The adapter never runs a tool.
 - Tool declarations travel as MCP definitions. `toolHistory` is accepted but
   cannot be replayed — the active declaration set is what the request
   projects.
 - A historical tool call whose arguments are not a JSON object, a malformed
-  tool-call event, an unknown event kind and a DSH tool already named like a
-  reserved alias fail by name (`TOOL_ARGUMENTS_INVALID`, `MALFORMED_TOOL_CALL`,
-  `UNKNOWN_EVENT`, `TOOL_ALIAS_COLLISION`).
+  tool-call event and an unknown event kind fail by name
+  (`TOOL_ARGUMENTS_INVALID`, `MALFORMED_TOOL_CALL`, `UNKNOWN_EVENT`).
 - A system message that is not part of the leading prompt is refused rather
   than reordered or dropped.
 
@@ -248,7 +181,7 @@ repository root docs.
   or a shim gap, fails before runtime.
 - The generated catalogs are not hand-editable; run
   `pnpm -C packages/llm-omp run generate:catalog` after a pin bump.
-- Artifacts built from one pin — `cursor`, `devin`, `antigravity-cli` /
+- Artifacts built from one pin — `devin`, `antigravity-cli` /
   `antigravity-login`, `factory-droid`, `gitlab-duo` and `gitlab-duo-agent` —
   each with its own calibrated size ceiling and source hashes in
   `scripts/omp-manifest.json`. The GitLab and Factory entries use entry-scoped

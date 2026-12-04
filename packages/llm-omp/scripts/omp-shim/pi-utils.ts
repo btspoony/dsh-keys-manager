@@ -1,5 +1,5 @@
 /**
- * Node stand-ins for the `@oh-my-pi/pi-utils` surface the omp Cursor transport
+ * Node stand-ins for the `@oh-my-pi/pi-utils` surface the omp transports
  * graph imports.
  *
  * omp ships TypeScript sources that import a Bun-oriented utility package; the
@@ -25,7 +25,7 @@ import {
 // Reached by the Devin discovery graph when it names a server-declared model
 // family; omp's own implementation, since a slug is an id the server answers to.
 export { slugify } from '@oh-my-pi/pi-utils/slugify'
-// 19.4.x Cursor / error graph: re-export omp's own helpers (not reimplemented).
+// 19.4.x error graph: re-export omp's own helpers (not reimplemented).
 export { asRecord, errorMessage } from '@oh-my-pi/pi-utils/type-guards'
 export { formatBytes, formatDuration } from '@oh-my-pi/pi-utils/format'
 export { tryParseJson } from '@oh-my-pi/pi-utils/json'
@@ -152,7 +152,7 @@ export function escapeXmlText(text: string): string {
  * Parse JSON that may be truncated mid-stream.
  *
  * The real omp parser (tolerant lexer + relaxed tree builder) is re-exported
- * through a named binding rather than approximated: Cursor's `mcpArgs` frames
+ * through a named binding rather than approximated: the transport's `mcpArgs` frames
  * carry argument maps whose values this must decode, and a strict parse plus
  * `undefined` would turn an LLM-malformed argument into a silently missing tool
  * argument. The build lets this one import reach the installed
@@ -163,7 +163,7 @@ export function escapeXmlText(text: string): string {
 export const parseJsonWithRepair = realParseJsonWithRepair
 
 /**
- * Throttled streaming parse used on Cursor's tool-argument hot path.
+ * Throttled streaming parse used on the tool-argument hot path.
  *
  * The real implementation's geometric gate (re-parse only after the buffer
  * grows by `len / 32`, floored at 256 bytes) is what keeps a long argument

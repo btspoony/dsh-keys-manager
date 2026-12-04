@@ -1,5 +1,5 @@
 /**
- * Recorded-event fixture helpers for the Cursor adapter tests.
+ * Recorded-event fixture helpers for the transport adapter tests.
  *
  * Each fixture is a JSONL script of omp `AssistantMessageEvent`s: one event per
  * line, in stream order. A script stands for one recorded turn — the same shape
@@ -17,10 +17,6 @@ import { fileURLToPath } from 'node:url'
 import type {
   OmpAssistantMessageEvent,
   OmpContext,
-  OmpCursorContext,
-  OmpCursorModel,
-  OmpCursorOptions,
-  OmpCursorTransport,
   OmpDevinModel,
   OmpDevinOptions,
   OmpDevinTransport,
@@ -30,13 +26,6 @@ import type {
 } from '../src/omp.js'
 
 const fixturesDir = join(dirname(fileURLToPath(import.meta.url)), 'fixtures')
-
-/** One transport invocation, captured for assertions about the projected request. */
-export interface TransportCall {
-  readonly model: OmpCursorModel
-  readonly context: OmpCursorContext
-  readonly options: OmpCursorOptions
-}
 
 /** Parse one JSONL fixture into its event script. */
 export function recordedScript(name: string): OmpAssistantMessageEvent[] {
@@ -51,23 +40,6 @@ export function recordedScript(name: string): OmpAssistantMessageEvent[] {
         throw new Error(`fixture ${name} line ${index + 1} is not JSON`)
       }
     })
-}
-
-/**
- * Build a transport that replays one fixture and records each invocation.
- * @param name - fixture file name under `tests/fixtures/`.
- * @returns the scripted transport plus the calls it received.
- */
-export function scriptedTransport(name: string): { transport: OmpCursorTransport; calls: TransportCall[] } {
-  const script = recordedScript(name)
-  const calls: TransportCall[] = []
-  return {
-    calls,
-    transport: async function* (model, context, options) {
-      calls.push({ model, context, options })
-      yield* script
-    },
-  }
 }
 
 /** One Devin transport invocation, captured for assertions about the projected request. */

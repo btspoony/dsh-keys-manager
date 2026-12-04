@@ -1,5 +1,5 @@
 /**
- * Node stand-ins for the `bun:*` built-in modules reachable from the omp Cursor
+ * Node stand-ins for the `bun:*` built-in modules reachable from the omp
  * transport graph.
  *
  * Nothing in the cursor path is expected to *call* these: they arrive through

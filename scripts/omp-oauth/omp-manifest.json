@@ -63,7 +63,7 @@
       "specifier": "@oh-my-pi/pi-utils(/*)",
       "file": "scripts/omp-oauth/omp-shim/pi-utils.ts",
       "reason": "Bun-oriented utility barrel; only the sign-in surface is implemented on Node",
-      "sourceHash": "sha256:6b43665811a8048d4d6239f7c06b1f798e8b0b794d2e9187bb9febe35fddb97a"
+      "sourceHash": "sha256:fb9c69bbf216f0884dc1789480c7384f70c2df2f312e3aff867aa5398d42b3f8"
     },
     {
       "specifier": "Bun (global)",
