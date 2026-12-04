@@ -2,6 +2,17 @@
 
 All notable changes to dsh-keys-manager are documented here. Assembled from `.changes/unreleased/` fragments by the release-prep workflow.
 
+## [0.4.6] - 2026-12-04
+
+### Added
+
+- Quota readouts now show a monthly plan window for the providers that report one, alongside the five-hour and weekly windows.
+
+### Removed
+
+- The `cursor` transport route is removed: Cursor was acquired by xAI and folded into Grok Build, so the retired product's route no longer ships.
+- Stored `llm-omp-transports/cursor` credentials become inert leftovers and can be deleted manually.
+
 ## [0.4.5] - 2026-12-04
 
 ### Changed
