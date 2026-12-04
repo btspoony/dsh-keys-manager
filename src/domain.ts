@@ -137,7 +137,7 @@ export interface StateDocument {
 
 /** One plan window projected into an account row. */
 /** The plan windows a card can render; the one declaration every layer imports. */
-export type QuotaWindowId = 'session' | 'week'
+export type QuotaWindowId = 'session' | 'week' | 'month'
 
 export interface QuotaWindowView {
   id: QuotaWindowId

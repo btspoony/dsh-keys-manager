@@ -4098,7 +4098,7 @@ describe('quota surface', () => {
     const quota: QuotaView = {
       status: 'ok',
       fetchedAt: Date.now(),
-      windows: [quotaWindow('session', 0.32, 2), quotaWindow('week', 0.92, 50)],
+      windows: [quotaWindow('session', 0.32, 2), quotaWindow('week', 0.92, 50), quotaWindow('month', 0.99, 480)],
     }
     const { view } = await mountExpanded(quotaState(quota))
     try {
@@ -4109,11 +4109,12 @@ describe('quota surface', () => {
       // countdown of the tightest one.
       const lines = findByClass(view.nodes, 'km-quota-inline')
       expect(lines).toHaveLength(1)
-      expect(lines[0]!.text).toBe('W 92% · 5h 32% · 3 天')
-      // The compact pill carries the tightest window only, in one element.
+      expect(lines[0]!.text).toBe('M 99% · W 92% · 5h 32% · 20 天')
+      // The compact pill carries the tightest window only, in one element:
+      // the monthly window outranks week and session here.
       const compact = findByClass(view.nodes, 'km-quota-compact')
       expect(compact).toHaveLength(1)
-      expect(compact[0]!.text).toBe('W 92%')
+      expect(compact[0]!.text).toBe('M 99%')
       expect(compact[0]!.props!.className).toContain('km-quota-warn')
     } finally {
       view.unmount()
