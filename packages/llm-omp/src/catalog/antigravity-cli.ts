@@ -1,10 +1,10 @@
 /**
  * Generated Antigravity CLI model table — do not edit by hand.
  *
- * Source: `@oh-my-pi/pi-catalog@18.20.3` `src/models.json` key `antigravity-cli`
- * (7 rows, sha256:d183025c204d185d1a002fccfc2bd7afd39407c3b96062fa373e56947e1ccdaf). Regenerate with `pnpm -C packages/llm-omp run generate:catalog`.
+ * Source: `@oh-my-pi/pi-catalog@19.4.2` `src/models.json` key `antigravity-cli`
+ * (8 rows, sha256:57b1026bd01d473d4c09aa5f3c715949aa8298e31db9caebc21d285597ed3f28). Regenerate with `pnpm -C packages/llm-omp run generate:catalog`.
  *
- * The drift gate in `tests/build-google.test.ts` pins the same package version
+ * The drift gate in `tests/build-antigravity.test.ts` pins the same package version
  * and source hash, so an omp bump fails there before this table can describe
  * the wrong models.
  *
@@ -18,11 +18,11 @@ import type { GoogleModelRow } from '../omp.js'
 /** Provenance of {@link ANTIGRAVITY_CLI_MODELS}. */
 export const ANTIGRAVITY_CLI_CATALOG_SOURCE = {
   package: '@oh-my-pi/pi-catalog',
-  version: '18.20.3',
+  version: '19.4.2',
   file: 'src/models.json',
   key: 'antigravity-cli',
-  sourceHash: 'sha256:d183025c204d185d1a002fccfc2bd7afd39407c3b96062fa373e56947e1ccdaf',
-  rowCount: 7,
+  sourceHash: 'sha256:57b1026bd01d473d4c09aa5f3c715949aa8298e31db9caebc21d285597ed3f28',
+  rowCount: 8,
 } as const
 
 /** Every Antigravity CLI model the pinned catalog serves, sorted by id. */
@@ -193,6 +193,39 @@ export const ANTIGRAVITY_CLI_MODELS: readonly GoogleModelRow[] = [
   {
     "id": "gemini-4-hydrogen",
     "name": "Gemini 4 Hydrogen",
+    "baseUrl": "https://antigravity.google",
+    "contextWindow": 1048576,
+    "maxTokens": 262144,
+    "input": [
+      "text",
+      "image"
+    ],
+    "cost": {
+      "input": 0,
+      "output": 0,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "reasoning": true,
+    "identity": {
+      "class": "gemini",
+      "revision": "4.0.0"
+    },
+    "compat": {},
+    "thinking": {
+      "mode": "effort",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "requiresEffort": true
+    }
+  },
+  {
+    "id": "gemini-4-neon",
+    "name": "Gemini 4 Neon",
     "baseUrl": "https://antigravity.google",
     "contextWindow": 1048576,
     "maxTokens": 262144,

@@ -853,8 +853,7 @@ const TRANSPORT_CATALOG_REFRESH: Readonly<Record<string, string>> = Object.freez
 
 const TRANSPORT_CATALOG_EXPORTS: Readonly<Record<string, string>> = Object.freeze({
   [DEVIN_ROUTE]: 'devinCatalogModels',
-  'google-gemini-cli': 'googleGeminiCliCatalogModels',
-  'google-antigravity': 'googleAntigravityCatalogModels',
+  'antigravity-cli': 'antigravityCliCatalogModels',
   'factory-droid': 'factoryDroidCatalogModels',
   'gitlab-duo': 'gitlabDuoCatalogModels',
   'gitlab-duo-agent': 'gitlabDuoAgentCatalogModels',

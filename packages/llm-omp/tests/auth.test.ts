@@ -21,14 +21,12 @@ import {
   GITLAB_DUO_AGENT_TRANSPORT_ROUTE,
   GITLAB_DUO_TRANSPORT_ROUTE,
   ANTIGRAVITY_CLI_ROUTE,
-  GOOGLE_GEMINI_CLI_ROUTE,
   OmpCursorAdapter,
   OmpDevinAdapter,
   OmpFactoryDroidAdapter,
   OmpGitLabDuoAdapter,
   OmpGitLabDuoAgentAdapter,
   OmpAntigravityCliAdapter,
-  OmpGoogleGeminiCliAdapter,
 } from '../src/adapter.js'
 import {
   CURSOR_AUTH,
@@ -668,7 +666,7 @@ describe('llm-omp-transports registration', () => {
     }
   }
 
-  it('registers all seven adapters, their Models-page entries and all seven flows', () => {
+  it('registers all six adapters, their Models-page entries and all six flows', () => {
     const host = fakeHost()
     apply(host.ctx)
 
@@ -677,7 +675,6 @@ describe('llm-omp-transports registration', () => {
     expect(host.calls).toEqual([
       `adapter:${CURSOR_ROUTE}`,
       `adapter:${DEVIN_ROUTE}`,
-      `adapter:${GOOGLE_GEMINI_CLI_ROUTE}`,
       `adapter:${ANTIGRAVITY_CLI_ROUTE}`,
       `adapter:${FACTORY_DROID_TRANSPORT_ROUTE.id}`,
       `adapter:${GITLAB_DUO_TRANSPORT_ROUTE.id}`,
@@ -685,7 +682,6 @@ describe('llm-omp-transports registration', () => {
       'providers',
       'flow:llm-omp-transports/cursor',
       'flow:llm-omp-transports/devin',
-      'flow:llm-omp-transports/google-gemini-cli',
       'flow:llm-omp-transports/antigravity-cli',
       'flow:llm-omp-transports/factory-droid',
       'flow:llm-omp-transports/gitlab-duo',
@@ -694,7 +690,6 @@ describe('llm-omp-transports registration', () => {
     expect(host.adapters.map(entry => entry.providers)).toEqual([
       [CURSOR_ROUTE],
       [DEVIN_ROUTE],
-      [GOOGLE_GEMINI_CLI_ROUTE],
       [ANTIGRAVITY_CLI_ROUTE],
       [FACTORY_DROID_TRANSPORT_ROUTE.id],
       [GITLAB_DUO_TRANSPORT_ROUTE.id],
@@ -702,13 +697,11 @@ describe('llm-omp-transports registration', () => {
     ])
     expect(host.adapters[0]!.adapter).toBeInstanceOf(OmpCursorAdapter)
     expect(host.adapters[1]!.adapter).toBeInstanceOf(OmpDevinAdapter)
-    expect(host.adapters[2]!.adapter).toBeInstanceOf(OmpGoogleGeminiCliAdapter)
-    expect(host.adapters[3]!.adapter).toBeInstanceOf(OmpAntigravityCliAdapter)
-    expect(host.adapters[4]!.adapter).toBeInstanceOf(OmpFactoryDroidAdapter)
-    // The GitLab routes register after the Factory one; the agent ships first and
-    // the proxy route follows in its own task.
-    expect(host.adapters[5]!.adapter).toBeInstanceOf(OmpGitLabDuoAdapter)
-    expect(host.adapters[6]!.adapter).toBeInstanceOf(OmpGitLabDuoAgentAdapter)
+    expect(host.adapters[2]!.adapter).toBeInstanceOf(OmpAntigravityCliAdapter)
+    expect(host.adapters[3]!.adapter).toBeInstanceOf(OmpFactoryDroidAdapter)
+    // The GitLab routes register after the Factory one; the proxy before its agent.
+    expect(host.adapters[4]!.adapter).toBeInstanceOf(OmpGitLabDuoAdapter)
+    expect(host.adapters[5]!.adapter).toBeInstanceOf(OmpGitLabDuoAgentAdapter)
     expect(host.directories).toEqual([
       [
         {
@@ -723,13 +716,6 @@ describe('llm-omp-transports registration', () => {
           displayName: 'Devin',
           settingsNs: 'llm-omp-transports',
           settingsPath: ['providers', 'devin'],
-          declared: false,
-        },
-        {
-          provider: 'google-gemini-cli',
-          displayName: 'Google Gemini CLI',
-          settingsNs: 'llm-omp-transports',
-          settingsPath: ['providers', 'google-gemini-cli'],
           declared: false,
         },
         {
@@ -775,11 +761,6 @@ describe('llm-omp-transports registration', () => {
           { id: 'oauth', label: 'Sign in with Devin' },
           { id: 'devin-cli', label: 'Import from Devin CLI' },
         ],
-      },
-      {
-        key: 'llm-omp-transports/google-gemini-cli',
-        label: 'Google Gemini CLI',
-        methods: [{ id: 'oauth', label: 'Sign in with Google Gemini CLI' }],
       },
       {
         key: 'llm-omp-transports/antigravity-cli',
@@ -834,7 +815,7 @@ describe('llm-omp-transports registration', () => {
 
     expect(adapter).toBeInstanceOf(OmpCursorAdapter)
     expect(adapter.providerInfo(CURSOR_ROUTE)).toEqual({ id: 'cursor', name: 'Cursor' })
-    expect(await adapter.listModels(CURSOR_ROUTE)).toHaveLength(123)
+    expect(await adapter.listModels(CURSOR_ROUTE)).toHaveLength(197)
     // Each adapter describes only its own route, not the sibling's models.
     expect(() => adapter.providerInfo(DEVIN_ROUTE)).toThrow(expect.objectContaining({ code: 'UNKNOWN_PROVIDER' }))
 

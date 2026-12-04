@@ -18,6 +18,58 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { randomUUID } from 'node:crypto'
+
+const SEC = 1000
+const MIN = 60 * SEC
+const HOUR = 60 * MIN
+const DAY = 24 * HOUR
+
+/** Narrow unknown to a plain object record, else null (pin `asRecord`). */
+export function asRecord(value: unknown): Record<string, unknown> | null {
+  return isRecord(value) ? value : null
+}
+
+/** Human-readable duration (pin `formatDuration`). */
+export function formatDuration(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return '0ms'
+  if (ms < SEC) return `${Math.floor(ms)}ms`
+  if (ms < MIN) {
+    const tenths = Math.round(ms / 100)
+    return tenths < 600 ? `${(tenths / 10).toFixed(1)}s` : '1m'
+  }
+  if (ms < HOUR) {
+    const mins = Math.floor(ms / MIN)
+    const secs = Math.floor((ms % MIN) / SEC)
+    return secs > 0 ? `${mins}m${secs}s` : `${mins}m`
+  }
+  if (ms < DAY) {
+    const hours = Math.floor(ms / HOUR)
+    const mins = Math.floor((ms % HOUR) / MIN)
+    return mins > 0 ? `${hours}h${mins}m` : `${hours}h`
+  }
+  const days = Math.floor(ms / DAY)
+  const hours = Math.floor((ms % DAY) / HOUR)
+  return hours > 0 ? `${days}d${hours}h` : `${days}d`
+}
+
+/** Human-readable byte size (pin `formatBytes`). */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes}B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)}GB`
+}
+
+let cachedInstallId: string | undefined
+
+/** Per-process install id (the pin persists one; oauth must not write disk). */
+export function getInstallId(): string {
+  cachedInstallId ??= randomUUID()
+  return cachedInstallId
+}
+
+
 /** Environment accessor omp reads as a record (`$env.KEY`). */
 export const $env: Record<string, string | undefined> = new Proxy(
   {} as Record<string, string | undefined>,

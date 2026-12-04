@@ -19,12 +19,10 @@ import {
   GITLAB_DUO_AGENT_ROUTE,
   GITLAB_DUO_ROUTE,
   ANTIGRAVITY_CLI_ROUTE,
-  GOOGLE_GEMINI_CLI_ROUTE,
   OmpFactoryDroidAdapter,
   OmpGitLabDuoAdapter,
   OmpGitLabDuoAgentAdapter,
   OmpAntigravityCliAdapter,
-  OmpGoogleGeminiCliAdapter,
 } from '../src/adapter.js'
 import {
   Config,
@@ -36,7 +34,6 @@ import {
   gitlabDuoAgentCatalogModels,
   gitlabDuoCatalogModels,
   antigravityCliCatalogModels,
-  googleGeminiCliCatalogModels,
   TRANSPORT_PROVIDERS,
 } from '../src/index.js'
 import type { TransportModelProfile } from '../src/index.js'
@@ -46,7 +43,6 @@ import { FACTORY_DROID_MODELS } from '../src/catalog/factory-droid.js'
 import { GITLAB_DUO_MODELS } from '../src/catalog/gitlab-duo.js'
 import { GITLAB_DUO_AGENT_MODELS } from '../src/catalog/gitlab-duo-agent.js'
 import { ANTIGRAVITY_CLI_MODELS } from '../src/catalog/antigravity-cli.js'
-import { GOOGLE_GEMINI_CLI_MODELS } from '../src/catalog/google-gemini-cli.js'
 
 /** The accessor key a schemastery volatile value carries (cosmokit). */
 const VOLATILE = Symbol.for('cosmokit.volatile.write')
@@ -90,7 +86,6 @@ describe('Config', () => {
       providers: {
         cursor: { models: [] },
         devin: { models: [] },
-        'google-gemini-cli': { models: [] },
         'antigravity-cli': { models: [] },
         'factory-droid': { models: [] },
         'gitlab-duo': { models: [] },
@@ -102,8 +97,7 @@ describe('Config', () => {
     // `configuredProvidersOf` keeps a provider when its settings path resolves.
     expect(getPath(value, ['providers', 'cursor']) !== undefined).toBe(true)
     expect(getPath(value, ['providers', 'devin']) !== undefined).toBe(true)
-    // The Google pair resolves the same way, so each is a configured provider.
-    expect(getPath(value, ['providers', 'google-gemini-cli']) !== undefined).toBe(true)
+    expect(getPath(value, ['providers']) !== undefined).toBe(true)
     expect(getPath(value, ['providers', 'antigravity-cli']) !== undefined).toBe(true)
     expect(getPath(value, ['providers', 'factory-droid']) !== undefined).toBe(true)
     expect(getPath(value, ['providers', 'gitlab-duo']) !== undefined).toBe(true)
@@ -118,7 +112,6 @@ describe('Config', () => {
     expect(resolved.providers.get()).toEqual({
       cursor: { models: [] },
       devin: { models: [] },
-      'google-gemini-cli': { models: [] },
       'antigravity-cli': { models: [] },
       'factory-droid': { models: [] },
       'gitlab-duo': { models: [] },
@@ -136,14 +129,6 @@ describe('Config', () => {
     )
   })
 
-  it('resolves an allow-list on either Google route', () => {
-    const rows = [{ id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' }]
-
-    for (const route of ['google-gemini-cli', 'antigravity-cli'] as const) {
-      const value = describeValue({ providers: { [route]: { models: rows } } })
-      expect(getPath(value, ['providers', route, 'models'])).toEqual(rows)
-    }
-  })
 })
 
 describe('catalog projections', () => {
@@ -155,18 +140,6 @@ describe('catalog projections', () => {
     expect(Object.keys(models[0]!)).toEqual(['id', 'name'])
   })
 
-  it('projects every Google row as an id/name pair, one list per route', () => {
-    const gemini = googleGeminiCliCatalogModels()
-    const antigravity = antigravityCliCatalogModels()
-
-    expect(gemini).toHaveLength(GOOGLE_GEMINI_CLI_MODELS.length)
-    expect(antigravity).toHaveLength(ANTIGRAVITY_CLI_MODELS.length)
-    expect(gemini.map(row => row.id)).toEqual(GOOGLE_GEMINI_CLI_MODELS.map(row => row.id))
-    expect(antigravity.map(row => row.id)).toEqual(ANTIGRAVITY_CLI_MODELS.map(row => row.id))
-    expect(Object.keys(gemini[0]!)).toEqual(['id', 'name'])
-    // The two routes advertise different models from one artifact.
-    expect(gemini.map(row => row.id)).not.toEqual(antigravity.map(row => row.id))
-  })
 
   it('projects the 16 gitlab-duo proxy rows as id/name pairs', () => {
     const models = gitlabDuoCatalogModels()
@@ -190,8 +163,8 @@ describe('catalog projections', () => {
     expect(models.map(row => row.id)).toEqual(FACTORY_DROID_MODELS.map(row => row.id))
     expect(Object.keys(models[0]!)).toEqual(['id', 'name'])
     // The rows do not come from `models.json`; the seed is the KDL registry.
-    // 18.18.8's `rules.json` seed carries 77 rows (18.12.6: 62).
-    expect(FACTORY_DROID_MODELS).toHaveLength(77)
+    // 19.4.2's `rules.json` seed carries 84 rows (18.18.8: 77).
+    expect(FACTORY_DROID_MODELS).toHaveLength(84)
   })
 
   it('projects every devin row as an id/name pair, in catalog order', () => {
@@ -229,7 +202,6 @@ async function flushReconcile(): Promise<void> {
 
 /** A fake `ctx` implementing exactly the seams `apply` reaches. */
 function fakeHost(
-  // One record shape for every route: the direct Google route needs `projectId`,
   // the ACP route needs `refresh`, and both tolerate the other's field.
   record: { access: string; expires: number; projectId: string; refresh?: string } = {
     access: 'google-token',
@@ -243,12 +215,11 @@ function fakeHost(
   const providers: { provider: string; settingsPath: readonly string[] }[] = []
   const flows: RegisteredHost['flows'][number][] = []
   const warnings: string[] = []
-  // All seven records by default, so the registration-order pins below see the
+  // All six records by default, so the registration-order pins below see the
   // full post-reconcile set; the signed-in tests overwrite `records`.
   const records = [
     'llm-omp-transports/cursor',
     'llm-omp-transports/devin',
-    'llm-omp-transports/google-gemini-cli',
     'llm-omp-transports/antigravity-cli',
     'llm-omp-transports/factory-droid',
     'llm-omp-transports/gitlab-duo',
@@ -323,7 +294,7 @@ function fakeHost(
 }
 
 describe('apply registration', () => {
-  it('registers seven adapters, seven providers and seven flows in the shipped order', () => {
+  it('registers six adapters, six providers and six flows in the shipped order', () => {
     const host = fakeHost()
 
     // A missing artifact must not fail registration: `apply` only wires lazy
@@ -333,7 +304,6 @@ describe('apply registration', () => {
     expect(host.adapters.map(entry => entry.providers)).toEqual([
       ['cursor'],
       ['devin'],
-      [GOOGLE_GEMINI_CLI_ROUTE],
       [ANTIGRAVITY_CLI_ROUTE],
       ['factory-droid'],
       ['gitlab-duo'],
@@ -342,7 +312,6 @@ describe('apply registration', () => {
     expect(host.providers.map(entry => entry.provider)).toEqual([
       'cursor',
       'devin',
-      GOOGLE_GEMINI_CLI_ROUTE,
       ANTIGRAVITY_CLI_ROUTE,
       'factory-droid',
       'gitlab-duo',
@@ -351,7 +320,6 @@ describe('apply registration', () => {
     expect(host.providers.map(entry => entry.settingsPath.join('.'))).toEqual([
       'providers.cursor',
       'providers.devin',
-      'providers.google-gemini-cli',
       'providers.antigravity-cli',
       'providers.factory-droid',
       'providers.gitlab-duo',
@@ -360,7 +328,6 @@ describe('apply registration', () => {
     expect(host.flows.map(flow => flow.key)).toEqual([
       'llm-omp-transports/cursor',
       'llm-omp-transports/devin',
-      'llm-omp-transports/google-gemini-cli',
       'llm-omp-transports/antigravity-cli',
       'llm-omp-transports/factory-droid',
       'llm-omp-transports/gitlab-duo',
@@ -369,7 +336,6 @@ describe('apply registration', () => {
     expect(host.flows.map(flow => flow.label)).toEqual([
       'Cursor',
       'Devin',
-      'Google Gemini CLI',
       'Antigravity (agy)',
       'Factory Droid',
       'GitLab Duo',
@@ -377,35 +343,11 @@ describe('apply registration', () => {
     ])
   })
 
-  it('registers the Google pair as adapters over their own catalogs', async () => {
+  it('registers the factory-droid adapter over the registry seed catalog', async () => {
     const host = fakeHost()
     apply(host.ctx)
 
-    const gemini = host.adapters[2]!.adapter
-    const antigravity = host.adapters[3]!.adapter
-    expect(gemini).toBeInstanceOf(OmpGoogleGeminiCliAdapter)
-    expect(antigravity).toBeInstanceOf(OmpAntigravityCliAdapter)
-    expect((gemini as OmpGoogleGeminiCliAdapter).providerInfo(GOOGLE_GEMINI_CLI_ROUTE)).toEqual({
-      id: GOOGLE_GEMINI_CLI_ROUTE,
-      name: 'Google Gemini CLI',
-    })
-    expect((antigravity as OmpAntigravityCliAdapter).providerInfo(ANTIGRAVITY_CLI_ROUTE)).toEqual({
-      id: ANTIGRAVITY_CLI_ROUTE,
-      name: 'Antigravity (agy)',
-    })
-    expect(await (gemini as OmpGoogleGeminiCliAdapter).listModels(GOOGLE_GEMINI_CLI_ROUTE)).toHaveLength(
-      GOOGLE_GEMINI_CLI_MODELS.length,
-    )
-    expect(await (antigravity as OmpAntigravityCliAdapter).listModels(ANTIGRAVITY_CLI_ROUTE)).toHaveLength(
-      ANTIGRAVITY_CLI_MODELS.length,
-    )
-  })
-
-  it('registers the factory-droid adapter last, over the registry seed catalog', async () => {
-    const host = fakeHost()
-    apply(host.ctx)
-
-    const adapter = host.adapters[4]!.adapter
+    const adapter = host.adapters[3]!.adapter
     expect(adapter).toBeInstanceOf(OmpFactoryDroidAdapter)
     expect((adapter as OmpFactoryDroidAdapter).providerInfo('factory-droid')).toEqual({
       id: 'factory-droid',
@@ -420,7 +362,7 @@ describe('apply registration', () => {
     const host = fakeHost()
     apply(host.ctx)
 
-    const adapter = host.adapters[5]!.adapter
+    const adapter = host.adapters[4]!.adapter
     expect(adapter).toBeInstanceOf(OmpGitLabDuoAdapter)
     expect((adapter as OmpGitLabDuoAdapter).providerInfo('gitlab-duo')).toEqual({
       id: 'gitlab-duo',
@@ -433,7 +375,7 @@ describe('apply registration', () => {
     const host = fakeHost()
     apply(host.ctx)
 
-    const adapter = host.adapters[6]!.adapter
+    const adapter = host.adapters[5]!.adapter
     expect(adapter).toBeInstanceOf(OmpGitLabDuoAgentAdapter)
     expect((adapter as OmpGitLabDuoAgentAdapter).providerInfo('gitlab-duo-agent')).toEqual({
       id: 'gitlab-duo-agent',
@@ -448,17 +390,16 @@ describe('apply registration', () => {
       providers: { get: () => ({ 'factory-droid': { models: [{ id: 'claude-fable-5.1', name: 'Fable 5.1' }] } }) },
     })
 
-    const adapter = host.adapters[4]!.adapter as OmpFactoryDroidAdapter
+    const adapter = host.adapters[3]!.adapter as OmpFactoryDroidAdapter
     expect((await adapter.listModels('factory-droid')).map(row => row.id)).toEqual(['claude-fable-5.1'])
     await expect(adapter.resolveModel('factory-droid', 'inkling')).rejects.toMatchObject({ code: 'UNKNOWN_MODEL' })
   })
 
   it('surfaces a missing factory-droid bundle at request time as TRANSPORT_UNAVAILABLE', async () => {
-    // Same contract as the Google pair: `apply` wires only the lazy loader, so a
     // source checkout without `pnpm build` fails the request, never registration.
     const host = fakeHost()
     apply(host.ctx)
-    const adapter = host.adapters[4]!.adapter as OmpFactoryDroidAdapter
+    const adapter = host.adapters[3]!.adapter as OmpFactoryDroidAdapter
     const chunks: StreamChunk[] = []
 
     await expect(
@@ -474,76 +415,14 @@ describe('apply registration', () => {
     ).rejects.toMatchObject({ code: TRANSPORT_UNAVAILABLE })
     expect(chunks).toEqual([])
   })
-
-  it('narrows each Google route by its own configured allow-list', async () => {
-    const host = fakeHost()
-    const rows = [{ id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' }]
-    apply(host.ctx, {
-      providers: {
-        get: () => ({
-          'google-gemini-cli': { models: rows },
-          'antigravity-cli': { models: [{ id: 'claude-opus-5-5', name: 'Claude Opus 4.5' }] },
-        }),
-      },
-    })
-
-    const gemini = host.adapters[2]!.adapter as OmpGoogleGeminiCliAdapter
-    const antigravity = host.adapters[3]!.adapter as OmpAntigravityCliAdapter
-    expect((await gemini.listModels(GOOGLE_GEMINI_CLI_ROUTE)).map(row => row.id)).toEqual(['gemini-2.5-flash'])
-    expect((await antigravity.listModels(ANTIGRAVITY_CLI_ROUTE)).map(row => row.id)).toEqual(['claude-opus-5-5'])
-    await expect(gemini.resolveModel(GOOGLE_GEMINI_CLI_ROUTE, 'gemini-3-pro-preview')).rejects.toMatchObject({
-      code: 'UNKNOWN_MODEL',
-    })
-  })
-
-  it('drops a malformed Google row instead of throwing from the live getter', async () => {
-    const host = fakeHost()
-    const rows = [{ id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' }, null, { name: 'no id' }, { id: 7 }]
-    apply(host.ctx, {
-      providers: { get: () => ({ 'google-gemini-cli': { models: rows as unknown as TransportModelProfile[] } }) },
-    })
-
-    const gemini = host.adapters[2]!.adapter as OmpGoogleGeminiCliAdapter
-    expect((await gemini.listModels(GOOGLE_GEMINI_CLI_ROUTE)).map(row => row.id)).toEqual(['gemini-2.5-flash'])
-    // The sibling route is untouched by a malformed row on this one.
-    const antigravity = host.adapters[3]!.adapter as OmpAntigravityCliAdapter
-    expect(await antigravity.listModels(ANTIGRAVITY_CLI_ROUTE)).toHaveLength(ANTIGRAVITY_CLI_MODELS.length)
-  })
-
-  it('surfaces a missing Google bundle at request time as TRANSPORT_UNAVAILABLE', async () => {
-    // The source tree has no `src/omp/google.mjs`: the build writes it to `lib/`.
-    // The failure must reach the request, not registration.
-    const host = fakeHost()
-    apply(host.ctx)
-
-    for (const [index, route] of [
-      [2, GOOGLE_GEMINI_CLI_ROUTE],
-      [3, ANTIGRAVITY_CLI_ROUTE],
-    ] as const) {
-      const adapter = host.adapters[index]!.adapter as OmpGoogleGeminiCliAdapter | OmpAntigravityCliAdapter
-      const options: GenerateOptions = {
-        provider: route,
-        model: route === GOOGLE_GEMINI_CLI_ROUTE ? 'gemini-2.5-flash' : 'claude-opus-5-5',
-        messages: [createUserMessage({ content: [{ type: 'text', text: 'Hi' }], source: { kind: 'user' } })],
-      }
-      const chunks: StreamChunk[] = []
-      await expect(
-        (async () => {
-          for await (const chunk of adapter.stream(options)) chunks.push(chunk)
-        })(),
-      ).rejects.toMatchObject({ code: TRANSPORT_UNAVAILABLE })
-      expect(chunks).toEqual([])
-    }
-  })
 })
 
 describe('signed-in reconcile', () => {
-  it('exports the seven static entries frozen, in declaration order', () => {
+  it('exports the six static entries frozen, in declaration order', () => {
     expect(Object.isFrozen(TRANSPORT_PROVIDERS)).toBe(true)
     expect(TRANSPORT_PROVIDERS.map(entry => entry.provider)).toEqual([
       'cursor',
       'devin',
-      GOOGLE_GEMINI_CLI_ROUTE,
       ANTIGRAVITY_CLI_ROUTE,
       'factory-droid',
       'gitlab-duo',
@@ -567,16 +446,13 @@ describe('signed-in reconcile', () => {
     host.records.push(
       'llm-omp-transports/gitlab-duo',
       'llm-omp-transports/cursor',
-      'llm-omp-transports/google-gemini-cli',
     )
     apply(host.ctx)
     await flushReconcile()
 
-    expect(host.providers.map(entry => entry.provider)).toEqual(['cursor', GOOGLE_GEMINI_CLI_ROUTE, 'gitlab-duo'])
     expect(host.adapters.map(adapter => adapter.providers)).toEqual([
       ['cursor'],
       [],
-      [GOOGLE_GEMINI_CLI_ROUTE],
       [],
       [],
       ['gitlab-duo'],
@@ -604,7 +480,7 @@ describe('signed-in reconcile', () => {
     const host = fakeHost()
     apply(host.ctx)
     await flushReconcile()
-    expect(host.providers).toHaveLength(7)
+    expect(host.providers).toHaveLength(6)
 
     host.records.splice(host.records.indexOf('llm-omp-transports/devin'), 1)
     host.emitRecordUpdated('llm-omp-transports/devin')
@@ -612,7 +488,7 @@ describe('signed-in reconcile', () => {
 
     expect(host.providers.map(entry => entry.provider)).not.toContain('devin')
     expect(host.adapters[1]!.providers).toEqual([])
-    expect(host.providers).toHaveLength(6)
+    expect(host.providers).toHaveLength(5)
   })
 })
 
@@ -621,20 +497,20 @@ describe('reconcile degradation paths', () => {
     const host = fakeHost()
     apply(host.ctx)
     await flushReconcile()
-    expect(host.providers).toHaveLength(7)
+    expect(host.providers).toHaveLength(6)
 
     host.failReads(new Error('store gone'))
     host.emitRecordUpdated('llm-omp-transports/cursor')
     await flushReconcile()
 
     // The previous set survives; the listener swallowed the rejection.
-    expect(host.providers).toHaveLength(7)
-    expect(host.adapters.map(adapter => adapter.providers)).toHaveLength(7)
+    expect(host.providers).toHaveLength(6)
+    expect(host.adapters.map(adapter => adapter.providers)).toHaveLength(6)
     expect(host.adapters.every(adapter => adapter.providers.length === 1)).toBe(true)
     expect(host.warnings.filter(line => line.includes('provider reconcile failed'))).toHaveLength(1)
   })
 
-  it('a seam without listRecords keeps all seven routes registered and warns once', async () => {
+  it('a seam without listRecords keeps all six routes registered and warns once', async () => {
     const host = fakeHost(undefined, { omitListRecords: true })
     host.records.length = 0
     apply(host.ctx)
@@ -642,7 +518,7 @@ describe('reconcile degradation paths', () => {
 
     // No reconcile ran: the initial all-or-nothing registration is the live set.
     expect(host.providers.map(entry => entry.provider)).toEqual(TRANSPORT_PROVIDERS.map(entry => entry.provider))
-    expect(host.adapters).toHaveLength(7)
+    expect(host.adapters).toHaveLength(6)
     expect(host.adapters.every(adapter => adapter.providers.length === 1)).toBe(true)
     expect(host.warnings.filter(line => line.includes('no listRecords'))).toHaveLength(1)
   })

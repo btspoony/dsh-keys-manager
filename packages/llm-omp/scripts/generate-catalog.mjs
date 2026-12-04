@@ -408,33 +408,6 @@ const PROVIDERS = [
  */`,
   },
   {
-    key: 'google-gemini-cli',
-    out: join(packageRoot, 'src', 'catalog', 'google-gemini-cli.ts'),
-    constName: 'GOOGLE_GEMINI_CLI_MODELS',
-    sourceConst: 'GOOGLE_GEMINI_CLI_CATALOG_SOURCE',
-    rowType: 'GoogleModelRow',
-    sourceFile: 'src/models.json',
-    select: (_data, key, catalog) => getCatalogProvider(catalog, key),
-    summary: 'Every Gemini CLI model the pinned catalog serves, sorted by id.',
-    reduce: reduceGoogle,
-    doc: ({ version, rowCount, sourceHash }) => `/**
- * Generated Gemini CLI model table — do not edit by hand.
- *
- * Source: \`@oh-my-pi/pi-catalog@${version}\` \`src/models.json\` key \`google-gemini-cli\`
- * (${rowCount} rows, ${sourceHash}). Regenerate with \`pnpm -C packages/llm-omp run generate:catalog\`.
- *
- * The drift gate in \`tests/build-google.test.ts\` pins the same package version
- * and source hash, so an omp bump fails there before this table can describe
- * the wrong models.
- *
- * Both Google routes share the generated row shape because they share one
- * bundled transport; \`identity.class\` decides the wire family and \`compat\`
- * carries the per-model wire flags whole.
- *
- * @module dsh-llm-omp-transports/catalog/google-gemini-cli
- */`,
-  },
-  {
     key: 'gitlab-duo',
     out: join(packageRoot, 'src', 'catalog', 'gitlab-duo.ts'),
     constName: 'GITLAB_DUO_MODELS',
@@ -537,7 +510,7 @@ const PROVIDERS = [
  * Source: \`@oh-my-pi/pi-catalog@${version}\` \`src/models.json\` key \`antigravity-cli\`
  * (${rowCount} rows, ${sourceHash}). Regenerate with \`pnpm -C packages/llm-omp run generate:catalog\`.
  *
- * The drift gate in \`tests/build-google.test.ts\` pins the same package version
+ * The drift gate in \`tests/build-antigravity.test.ts\` pins the same package version
  * and source hash, so an omp bump fails there before this table can describe
  * the wrong models.
  *

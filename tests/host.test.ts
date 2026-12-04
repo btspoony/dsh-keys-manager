@@ -318,10 +318,10 @@ function fakeLlm(omitTransportRoutes: readonly string[] = []): any {
         // registered (extension-backed OAuth is deferred from this
         // increment). It must report key- AND account-unsupported.
         {
-          provider: 'google-gemini-cli',
+          provider: 'antigravity-cli',
           displayName: 'Google Gemini CLI',
           settingsNs: 'llm-pi-ai',
-          settingsPath: ['providers', 'google-gemini-cli'],
+          settingsPath: ['providers', 'antigravity-cli'],
           nativeAuth: { env: [], oauth: true },
         },
         {
@@ -4625,19 +4625,19 @@ test('every pi-ai OAuth provider this build registers stays account-capable (C6-
 test('an OAuth-capable route with no registered flow is key- and account-unsupported (C6-2)', async () => {
   const h = await harness()
   try {
-    const view = h.service.buildState().providers.find(entry => entry.provider === 'google-gemini-cli')!
+    const view = h.service.buildState().providers.find(entry => entry.provider === 'antigravity-cli')!
     assert.equal(view.nativeAuth?.oauth, true)
     assert.equal(view.supported, false)
     assert.equal(view.accountSupported, false)
     assert.match(String(view.reason), /no OAuth sign-in flow/)
-    assert.equal(h.service.oauthFlowFor('google-gemini-cli'), undefined)
+    assert.equal(h.service.oauthFlowFor('antigravity-cli'), undefined)
     // Adoption is reachable through either capability; neither exists here,
     // so the route is refused up front with the flow gap as the reason.
     await assert.rejects(
-      () => h.service.adoptProvider('google-gemini-cli'),
+      () => h.service.adoptProvider('antigravity-cli'),
       /no OAuth sign-in flow/,
     )
-    assert.equal(h.store.provider('google-gemini-cli'), undefined)
+    assert.equal(h.store.provider('antigravity-cli'), undefined)
   } finally {
     await h.close()
   }
@@ -18438,8 +18438,7 @@ test('a registered transport route with no shipped catalog reports why the list 
 // stale install that lacks that accessor explains the empty list on the read
 // instead of answering a silent `[]`.
 const SIBLING_CATALOG_ROUTES = [
-  { route: 'google-gemini-cli', exportName: 'googleGeminiCliCatalogModels' },
-  { route: 'google-antigravity', exportName: 'googleAntigravityCatalogModels' },
+  { route: 'antigravity-cli', exportName: 'antigravityCliCatalogModels' },
   { route: 'factory-droid', exportName: 'factoryDroidCatalogModels' },
   { route: 'gitlab-duo', exportName: 'gitlabDuoCatalogModels' },
   { route: 'gitlab-duo-agent', exportName: 'gitlabDuoAgentCatalogModels' },

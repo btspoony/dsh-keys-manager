@@ -54,14 +54,6 @@ const GITLAB_DUO_STREAM_IMPORTERS = ['/pi-ai/src/providers/gitlab-duo.ts']
 const ENTRIES = [
   { name: 'cursor', entry: join(scriptsDir, 'omp-entry.ts'), out: join(packageRoot, 'lib', 'omp', 'cursor.mjs') },
   { name: 'devin', entry: join(scriptsDir, 'omp-entry-devin.ts'), out: join(packageRoot, 'lib', 'omp', 'devin.mjs') },
-  // One artifact, two routes: the Google provider dispatches on `model.provider`.
-  // It alone reads the SSE/retry helpers, so it gets the shim extension.
-  {
-    name: 'google',
-    entry: join(scriptsDir, 'omp-entry-google.ts'),
-    out: join(packageRoot, 'lib', 'omp', 'google.mjs'),
-    piUtils: join(scriptsDir, 'omp-shim', 'pi-utils-google.ts'),
-  },
   // The graph reaches omp's whole builtin provider registry (register-builtins →
   // anthropic → the 12.4 MB model catalog): 16.99 MB / 327 modules unbundled,
   // 2.79 MB is the "stop" bound. It ships only because two entry-scoped build
@@ -135,7 +127,12 @@ const PI_UTILS_SHIM = join(scriptsDir, 'omp-shim', 'pi-utils.ts')
 const SHIM_DIR = join(scriptsDir, 'omp-shim')
 const BUN_SHIM = join(scriptsDir, 'omp-shim', 'bun-modules.ts')
 const BUN_GLOBAL_SHIM = join(scriptsDir, 'omp-shim', 'bun-global.ts')
-/** `ws` stand-in: omp's Bun-targeted sources require it for the WebSocket path. */
+// Node 22 lacks RegExp.escape (ES2025 / Node 24+); pi-catalog 19.x calls it when
+// compiling model-family templates. Banner so every artifact self-polyfills.
+const REGEXP_ESCAPE_BANNER = readFileSync(
+  join(scriptsDir, 'omp-shim', 'regexp-escape-banner.js'),
+  'utf8',
+)
 const WS_SHIM = join(scriptsDir, 'omp-shim', 'ws.cjs')
 /**
  * The empty model catalog every entry's `pi-catalog/src/models.ts` is built
@@ -382,6 +379,7 @@ async function bundleEntry(entry) {
     platform: 'node',
     format: 'esm',
     target: 'node22',
+    banner: { js: REGEXP_ESCAPE_BANNER },
     // MIT notices of the inlined omp sources travel with the artifact.
     legalComments: 'eof',
     // omp ships non-code assets that the transport imports as text.
@@ -473,18 +471,6 @@ async function main() {
     '@oh-my-pi/pi-catalog/src/wire/devin.ts': join(piCatalogRoot, 'src/wire/devin.ts'),
     '@oh-my-pi/pi-catalog/src/wire/devin-proto.ts': join(piCatalogRoot, 'src/wire/devin-proto.ts'),
     '@oh-my-pi/pi-catalog/src/compat/rules/auth/devin.kdl': join(piCatalogRoot, 'src/compat/rules/auth/devin.kdl'),
-    // The Google graph: one provider shared by both Cloud Code Assist routes,
-    // its wire types and helpers, the image-prep module the static `Bun.Image`
-    // reference lives in, the vendor identity headers, and both auth rules.
-    '@oh-my-pi/pi-ai/src/providers/google-gemini-cli.ts': join(piAiRoot, 'src/providers/google-gemini-cli.ts'),
-    '@oh-my-pi/pi-ai/src/providers/google-shared.ts': join(piAiRoot, 'src/providers/google-shared.ts'),
-    '@oh-my-pi/pi-ai/src/providers/google-types.ts': join(piAiRoot, 'src/providers/google-types.ts'),
-    '@oh-my-pi/pi-ai/src/providers/anthropic-images.ts': join(piAiRoot, 'src/providers/anthropic-images.ts'),
-    '@oh-my-pi/pi-catalog/src/wire/gemini-headers.ts': join(piCatalogRoot, 'src/wire/gemini-headers.ts'),
-    '@oh-my-pi/pi-catalog/src/compat/rules/auth/google-gemini-cli.kdl': join(
-      piCatalogRoot,
-      'src/compat/rules/auth/google-gemini-cli.kdl',
-    ),
     // The Factory Droid graph and the three modules its build substitutions copy
     // from or bypass: the wire multiplexer, its Gemini encoder, the identity
     // document it embeds, the registry seed its catalog comes from, and the two

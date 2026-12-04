@@ -1,7 +1,7 @@
 # Known limits
 
 Current limits and risks of the `dsh-llm-omp-transports` component, as shipped
-for the `cursor`, `devin`, `google-gemini-cli`, `google-antigravity`, `factory-droid`,
+for the `cursor`, `devin`, `antigravity-cli`, `factory-droid`,
 `gitlab-duo` and `gitlab-duo-agent` routes. Details and rationale are in the
 [package README](../README.md); the bilingual plugin surface lives in the
 repository root docs.
@@ -70,53 +70,16 @@ repository root docs.
   the seed — never another account's rows — so the route neither publishes an
   empty catalog nor fails a turn because discovery was slow.
 
-## Google clients
+## Google / Antigravity
 
-- The two Google routes are **unofficial clients** of Google's Cloud Code
-  Assist surface. They reuse the OAuth clients and identities the pinned omp
-  rules capture: `GeminiCLI/0.46.0/<model> (platform; arch; terminal)` with
-  `Client-Metadata` for `google-gemini-cli`, and
-  `antigravity/hub/<version> (aidev_client; os_type=darwin; arch=arm64;
-  cl=1005016104)` for `google-antigravity`.
-- Same posture as the other routes: the MIT license covers the code, not the
-  service. A first live turn rejected with `401`/`403` on a valid token stops
-  the route until the decision recorded as stop condition **S4** — never a
-  retry under another identity.
-- **Sign-in is a real loopback listener** on `127.0.0.1` (`:8085/oauth2callback`
-  and `:51121/oauth-callback`). If the port is taken the listener binds an
-  ephemeral one and the authorize page carries that port; the pasted
-  address is the fallback, and a pasted callback must carry this attempt's
-  `state` (`code#state` is enough) — a bare code is refused. A callback the
-  listener did not mint answers `400` and is dropped without ending the attempt;
-  only a state-matching code, the deadline or the abort settles it, so one stray
-  request cannot cancel a sign-in. The whole browser wait is **bounded at five
-  minutes** (`GoogleFlowOptions.waitMs` in tests): expiry closes the socket,
-  fails with `AUTH_FAILED` and commits nothing. An aborted attempt reads as a
-  cancellation instead.
-- One grant per route is stored at `llm-omp-transports/google-gemini-cli` and
-  `llm-omp-transports/google-antigravity`, as
-  `{access, refresh, expires, projectId, email?}`. The adapter converts it to
-  the structured JSON envelope omp's transport parses.
-- The resolver refreshes when `expires - 60 s <= now`, once, under the
-  credential store's per-key lock: it keeps the `projectId` and an un-rotated
-  refresh token, and reports a missing or rejected refresh token as
-  `REAUTH_REQUIRED`.
-- **Attribution deviates on both routes.** The wire needs its vendor
-  `user-agent`, so DSH's attribution `user-agent` is filled only where a
-  request left the header absent — the same wrapper the Devin handshake uses.
-- **The Antigravity version is discovered, not pinned.** The first request
-  reads the public update manifest (D11) because the backend gates newer models
-  on the client version; a failed lookup is silent and falls back to `2.26.0`
-  for ten minutes, and `PI_AI_ANTIGRAVITY_VERSION` skips the lookup. This is
-  the only outbound call besides the vendor API.
-- **Images are refused.** Both routes advertise text-only input and reject
-  image blocks with `CONTENT_UNSUPPORTED`. omp's Antigravity image path decodes
-  through `Bun.Image`, absent under Node, so the path is dead by construction.
-- **The real endpoints are unverified.** `tests/adapter-wire-google.test.ts`
-  drives the bundled transport end to end with a stubbed `fetch` (URL, request
-  envelope, headers, SSE text/thinking/tool-call/usage, in-band errors,
-  Antigravity daily→sandbox failover, manifest lookup), but no test calls
-  Google. A first live sign-in and turn is a manual smoke check.
+- The Cloud Code Assist OAuth hub routes `google-gemini-cli` and
+  `google-antigravity` (and the shared `lib/omp/google.mjs` artifact) were
+  removed with the `@oh-my-pi` 19.4.2 bump — upstream omp 19.3+ dropped those
+  providers. KeysManager does not reinvent Gemini API key / Vertex transports.
+- Antigravity remains only as the `antigravity-cli` ACP route (separate login
+  via `antigravity-login`, separate catalog). It is not a rename of
+  `google-gemini-cli`.
+
 
 ## Factory Droid
 
@@ -180,24 +143,21 @@ repository root docs.
 
 ## Model coverage
 
-- Models come only from the pinned `@oh-my-pi/pi-catalog@18.18.8` Cursor
+- Models come only from the pinned `@oh-my-pi/pi-catalog@19.4.2` Cursor
   slice (123 rows). A model that Cursor adds later is unknown
   (`UNKNOWN_MODEL`) until the pin and the generated table are refreshed.
-- 19 of the 123 rows advertise reasoning efforts without routing them; on
+- Some catalog rows advertise reasoning efforts without routing them; on
   those rows every advertised effort resolves to the row's own wire id, so
   selecting an effort is a wire-level no-op (the same behavior as omp).
 - **Image input is advertised as text-only.** Image and file blocks are
   refused with `CONTENT_UNSUPPORTED` rather than dropped; forwarding is future
-  work. 100 of 123 catalog rows claim image input but are advertised as
+  work. Many catalog rows claim image input but are advertised as
   text-only.
 - The Cursor route ignores `maxTokens`, `temperature`, `stop` and auxiliary
   `purpose`: Cursor's agent protocol has no fields for them.
-- The Google catalogs have 7 (`google-gemini-cli`) and 22 (`google-antigravity`)
-  pinned rows. Rows with `requiresEffort` refuse a turn that selects no effort;
-  budget-mode rows send `thinkingConfig.thinkingBudget`, Gemini-3+ rows send
-  `thinkingLevel`. Antigravity rewrites `maxOutputTokens` to the captured
-  per-wire-id cap (e.g. 65 535 for `gemini-pro-agent`, 64 000 for Claude), as
-  the real client does.
+- The Antigravity CLI catalog is generated from the pinned `antigravity-cli`
+  provider rows; see `src/catalog/antigravity-cli.ts` and the drift gate in
+  `tests/build-antigravity.test.ts`.
 - The Devin catalog's committed table has one seed row (`swe-1-6`); the account's
   real roster arrives from discovery and carries no reasoning efforts (a selected
   effort is refused by the projection). The projection forwards `maxTokens`,
@@ -280,16 +240,16 @@ repository root docs.
 ## Build and runtime
 
 - The published artifact depends on **no** `@oh-my-pi/*` package and loads
-  under Node 24 with Node builtins only. `@oh-my-pi/pi-ai` and
-  `@oh-my-pi/pi-catalog` remain pinned at `18.18.8` and are build-time
-  dependencies.
+  under Node (`^22.19 || >=24`) with Node builtins only. `@oh-my-pi/pi-ai`,
+  `@oh-my-pi/pi-catalog` and `@oh-my-pi/pi-utils` remain pinned at `19.4.2` and
+  are build-time dependencies.
 - The build output is drift-gated by `scripts/omp-manifest.json`,
   `tests/build.test.ts` and a CI manifest diff. A pin bump without a rebuild,
   or a shim gap, fails before runtime.
 - The generated catalogs are not hand-editable; run
   `pnpm -C packages/llm-omp run generate:catalog` after a pin bump.
-- Six artifacts are built from one pin — `cursor`, `devin`, `google` (both Cloud Code
-  Assist routes), `factory-droid`, `gitlab-duo` and `gitlab-duo-agent` — each with its own
-  calibrated size ceiling and source hashes in `scripts/omp-manifest.json`. The GitLab and
-  Factory entries use entry-scoped build substitutions and per-entry `pi-utils` extensions;
-  the shared shims never change, which is why the first four artifacts keep their bytes.
+- Artifacts built from one pin — `cursor`, `devin`, `antigravity-cli` /
+  `antigravity-login`, `factory-droid`, `gitlab-duo` and `gitlab-duo-agent` —
+  each with its own calibrated size ceiling and source hashes in
+  `scripts/omp-manifest.json`. The GitLab and Factory entries use entry-scoped
+  build substitutions and per-entry `pi-utils` extensions.
