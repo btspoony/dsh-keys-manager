@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createServer } from 'node:http'
 
-import type { StoredCredentialRecord } from '../src/cursor/credentials.js'
+import type { StoredCredentialRecord } from '../src/transport/credentials.js'
 import { startCallbackListener } from '../src/google/callback-listener.js'
 import {
   GITLAB_DUO_AGENT_AUTH,
@@ -39,7 +39,7 @@ import {
   readGitLabGrant,
 } from '../src/gitlab/credentials.js'
 import { gitlabDuoAgentAuthorizationFlow, gitlabDuoAuthorizationFlow } from '../src/index.js'
-import type { CredentialRecordsLike } from '../src/cursor/credentials.js'
+import type { CredentialRecordsLike } from '../src/transport/credentials.js'
 
 const NOW = 1_700_000_000_000
 

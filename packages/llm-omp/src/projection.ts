@@ -1,49 +1,38 @@
 /**
  * Projection between the DSH llm seam and the omp transports.
  *
- * Both routes share one engine: the request builder differs only in the
- * transport identity, which request knobs the wire carries, and the
- * external-executor claim (Cursor's agent protocol has one, Devin's chat stream
- * does not); the event projection differs only in a {@link RouteProfile}. The
- * route-specific pieces are data, not a second implementation:
+ * Every route shares one engine: the request builders differ only in the
+ * transport identity and which request knobs the wire carries; the event
+ * projection differs only in a {@link RouteProfile}. The route-specific pieces
+ * are data, not a second implementation:
  *
- * - {@link projectRequest} turns one assembled `GenerateOptions` into the
+ * - Each `project<Route>Request` turns one assembled `GenerateOptions` into the
  *   transport's three arguments (model, context, options): the one-shot
- *   `system` argument and a leading run of system messages move to Cursor's
- *   rule slot, history keeps text, reasoning, tool calls and tool results, the
- *   active tool declarations become MCP tool definitions, and the selected
- *   reasoning effort becomes the routed wire model id.
+ *   `system` argument and a leading run of system messages move to the route's
+ *   system slot, history keeps text, reasoning, tool calls and tool results,
+ *   the active tool declarations become MCP tool definitions, and a selected
+ *   reasoning effort is routed or refused per the route.
  * - {@link projectEvents} turns the transport's `AssistantMessageEvent` stream
  *   into `StreamChunk`s. Block indexes stay omp's `contentIndex`, as the
  *   reference pi-ai adapter does, and failures arrive as a terminal `finish`
  *   (usage first) rather than as throws, matching omp's in-band error style.
  *
- * Tool execution stays on DSH's side. Cursor's server drives execution over its
- * exec channel, so the transport runs in external-executor mode: an unhandled
- * MCP call is emitted as an unresolved tool call and answered with a handoff,
- * then DSH's loop runs the tool and the next request replays the result from
- * `toolHistory`/`tool` messages. The adapter never executes a tool itself, and
- * it never hands off a call the transport already answered: a native exec frame
- * (read/shell/write/delete/grep/ls/diagnostics/todo, ...) is synthesized as a
- * tool call the transport has settled, so it is filtered out of the stream —
- * otherwise DSH would run it a second time or fail it as an unknown tool.
+ * Tool execution stays on DSH's side: an unhandled tool call reaches DSH's
+ * loop, and the next request replays the result from `toolHistory`/`tool`
+ * messages. The adapter never executes a tool itself.
  *
- * Scope: this plan's Task 1 carries text, reasoning, tool calls and tool
- * results. Images and files are refused with a typed `LlmError` instead of
- * being dropped, so an unsupported turn fails loudly and names the limit. The
- * same rule covers genuinely unsupported content: a reasoning effort the model
- * does not advertise and a system message that is not part of the leading
- * prompt are refused by name rather than silently dropped or reordered.
+ * Scope: text, reasoning, tool calls and tool results are carried. Images and
+ * files are refused with a typed `LlmError` instead of being dropped, so an
+ * unsupported turn fails loudly and names the limit. The same rule covers
+ * genuinely unsupported content: a reasoning effort the model does not
+ * advertise and a system message that is not part of the leading prompt are
+ * refused by name rather than silently dropped or reordered.
  *
- * Request knobs are not content, and this route ignores them. Cursor's agent
- * protocol has no field for an output cap, a sampling temperature, stop
- * sequences or an auxiliary-call purpose, so those `GenerateOptions` fields are
- * advisory here: they never reach the transport and never fail the call. DSH
- * sets `purpose` on every compaction (`dsh-compaction-basic`) and session-title
+ * Request knobs are not content: each route forwards only the knobs its wire
+ * carries and ignores the rest, so they never fail the call. DSH sets
+ * `purpose` on every compaction (`dsh-compaction-basic`) and session-title
  * (`dsh-session-title-llm`) request and forwards a configured `maxTokens` with
- * the compaction one, so refusing either would buy nothing the wire can carry;
- * Cursor enforces the catalog `maxTokens` limit server-side, from the model
- * object this projection already sends.
+ * the compaction one, so refusing either would buy nothing the wire can carry.
  *
  * `toolHistory` is consumed but cannot be replayed: the transport advertises one
  * declaration set per request (MCP definitions) and its history carries no
@@ -53,15 +42,12 @@
  * refused — without that, a session that ever changed tools could not use this
  * route at all.
  *
- * Public surface, deliberately wider than "a profile type and one function":
- * {@link RouteProfile} is the route-record type, and each route record
- * ({@link CURSOR_PROFILE}, {@link DEVIN_PROFILE},
- * is
- * exported beside its projection function, together with that function's
- * return contract ({@link ProjectedRequest}, {@link ProjectedDevinRequest},
- * The adapter takes a route record instead of
- * branching on the provider id, so the records are this package's route-record
- * convention, not incidental exports.
+ * Public surface: {@link RouteProfile} is the route-record type, and each
+ * route record ({@link DEVIN_PROFILE}, …) is exported beside its projection
+ * function, together with that function's return contract
+ * ({@link ProjectedDevinRequest}, …). The adapter takes a route record instead
+ * of branching on the provider id, so the records are this package's
+ * route-record convention, not incidental exports.
  *
  * @module dsh-llm-omp-transports/projection
  */
@@ -86,7 +72,6 @@ import type {
 
 import { attributionPreservingFetch } from './transport/fetch.js'
 import type {
-  CursorModelRow,
   DevinModelRow,
   FactoryDroidModelRow,
   GitLabDuoAgentModelRow,
@@ -96,8 +81,6 @@ import type {
   OmpAssistantMessageEvent,
   OmpContentBlock,
   OmpContext,
-  OmpCursorModel,
-  OmpCursorOptions,
   OmpDevinModel,
   OmpDevinOptions,
   OmpFactoryDroidModel,
@@ -128,8 +111,6 @@ export const UNKNOWN_FINISH = 'UNKNOWN_FINISH'
 export const STREAM_CLOSED = 'STREAM_CLOSED'
 /** Machine code for a reasoning effort the selected model does not advertise. */
 export const UNSUPPORTED_REASONING_EFFORT = 'UNSUPPORTED_REASONING_EFFORT'
-/** Machine code for a DSH tool already named like one of this route's aliases. */
-export const TOOL_ALIAS_COLLISION = 'TOOL_ALIAS_COLLISION'
 /** Machine code for a turn the caller's own signal cancelled. */
 const ABORTED_CODE = 'ABORTED'
 
@@ -139,15 +120,12 @@ type FinishChunk = Extract<StreamChunk, { type: 'finish' }>
 /**
  * The route-specific facts of the shared projection.
  *
- * This replaces the module constants the Cursor-only projection carried: the
- * transport identity, the provider-neutral code a transport failure falls back
- * to, and the private mark a transport leaves on a call it answered itself.
- * `devin` has no such mark — every tool call its transport emits is DSH's.
+ * The transport identity, and the provider-neutral code a transport failure
+ * falls back to.
  */
 export interface RouteProfile {
   /** Provider route id: history identity and the label inside error messages. */
   readonly provider:
-    | 'cursor'
     | 'devin'
     | 'factory-droid'
     | 'gitlab-duo'
@@ -155,7 +133,6 @@ export interface RouteProfile {
     | 'antigravity-cli'
   /** omp's `Api` for the route. */
   readonly api:
-    | 'cursor-agent'
     | 'devin-agent'
     | 'factory-droid-agent'
     | 'gitlab-duo-agent'
@@ -163,68 +140,10 @@ export interface RouteProfile {
     | 'antigravity-acp'
   /** Provider-neutral code an unclassified transport failure maps to. */
   readonly fallbackErrorCode: string
-  /**
-   * Description of the private symbol marking a transport-resolved tool call.
-   *
-   * `@oh-my-pi/pi-ai@18.12.3` tags every block the Cursor transport settled
-   * itself — the synthesized tool calls for Cursor's own exec frames (`read`,
-   * `shell`, `write`, `edit`, `delete`, `grep`, `ls`, `diagnostics`, plus
-   * `todo`, `web_fetch` and `connect_scm`) and its streamed edit display — with
-   * the private symbol `provider.block.cursorExecResolved`
-   * (`src/utils/block-symbols.ts`). It exports neither the symbol nor a name
-   * list, so the marker is matched by its description, which the transport
-   * never changes without changing what it means. An MCP call awaiting an
-   * external executor carries no marker: that one is the handoff.
-   * `tests/projection.test.ts` pins the marker and `tests/adapter-wire.test.ts`
-   * proves the bundled artifact still sets it.
-   */
-  readonly transportResolvedMarker?: string
-  /**
-   * DSH tool names to advertise under an alias on this route.
-   *
-   * Present only where the transport filters a name out of the MCP declaration
-   * list, leaving the route no way to hand the tool to DSH.
-   */
-  readonly toolAliases?: ReadonlySet<string>
 }
-
-/** Prefix an aliased DSH tool takes on the wire. */
-const TOOL_ALIAS_PREFIX = 'dsh_'
-
-/**
- * The DSH tools the Cursor transport keeps off the MCP advertisement.
- *
- * `CURSOR_NATIVE_TOOL_NAMES` in `@oh-my-pi/pi-ai@18.12.3`
- * (`src/providers/cursor.ts`) drops these declarations because Cursor drives
- * them over its own exec channel. This adapter installs no exec handlers, so
- * that channel answers "Tool not available" and a model told to read a file has
- * no usable tool. Advertising them under {@link TOOL_ALIAS_PREFIX} keeps them
- * in the MCP list, where an external-executor call becomes a DSH tool call.
- */
-const CURSOR_TOOL_ALIASES: ReadonlySet<string> = new Set([
-  'bash',
-  'read',
-  'write',
-  'delete',
-  'ls',
-  'grep',
-  'todo',
-])
-
-/** The shipped Cursor route's projection facts. */
-export const CURSOR_PROFILE = {
-  provider: 'cursor',
-  api: 'cursor-agent',
-  fallbackErrorCode: 'CURSOR_ERROR',
-  transportResolvedMarker: 'provider.block.cursorExecResolved',
-  toolAliases: CURSOR_TOOL_ALIASES,
-} as const satisfies RouteProfile
 
 /**
  * The Devin route's projection facts.
- *
- * No marker: its transport emits `deltaToolCalls` as plain calls and finishes
- * the turn `toolUse`, so DSH's tool loop is the native mode here.
  */
 export const DEVIN_PROFILE = {
   provider: 'devin',
@@ -235,9 +154,9 @@ export const DEVIN_PROFILE = {
 /**
  * The Factory Droid route's projection facts.
  *
- * No marker: the transport emits plain tool calls and finishes the turn
- * `toolUse`, so DSH's own tool loop is the native mode (no exec channel, no
- * `externalToolExecutor` — `FactoryDroidOptions` has no such field).
+ * The transport emits plain tool calls and finishes the turn `toolUse`, so
+ * DSH's own tool loop is the native mode (`externalToolExecutor` is never sent
+ * — `FactoryDroidOptions` has no such field).
  */
 export const FACTORY_DROID_PROFILE = {
   provider: 'factory-droid',
@@ -248,8 +167,8 @@ export const FACTORY_DROID_PROFILE = {
 /**
  * The GitLab Duo proxy route's projection facts.
  *
- * No marker: the proxy delegates to the three generic transports, whose tool
- * calls are plain and finish `toolUse` — DSH's own loop executes them.
+ * The proxy delegates to the three generic transports, whose tool calls are
+ * plain and finish `toolUse` — DSH's own loop executes them.
  */
 export const GITLAB_DUO_PROFILE = {
   provider: 'gitlab-duo',
@@ -260,10 +179,9 @@ export const GITLAB_DUO_PROFILE = {
 /**
  * The GitLab Duo agent route's projection facts.
  *
- * No marker: the server-side workflow loop yields at every tool call with the
- * same plain event shape, so the call is DSH's to execute. No external executor
- * and no wire model id either — the transport drives the workflow, and the row's
- * id is its `selectedModelIdentifier`.
+ * The server-side workflow loop yields at every tool call with the same plain
+ * event shape, so the call is DSH's to execute. No wire model id either — the
+ * transport drives the workflow, and the row's id is its `selectedModelIdentifier`.
  */
 export const GITLAB_DUO_AGENT_PROFILE = {
   provider: 'gitlab-duo-agent',
@@ -287,17 +205,6 @@ const EMPTY_USAGE: OmpUsage = Object.freeze({
   totalTokens: 0,
 })
 
-/** The Cursor request projection's three positional transport arguments. */
-export interface ProjectedRequest {
-  readonly model: OmpCursorModel
-  readonly context: OmpContext
-  /**
-   * Transport options without the credential. The adapter resolves the token
-   * only for a request the projection accepted, then injects `apiKey`.
-   */
-  readonly options: Omit<OmpCursorOptions, 'apiKey'> & { readonly apiKey?: string }
-}
-
 /** The Devin request projection's three positional transport arguments. */
 export interface ProjectedDevinRequest {
   readonly model: OmpDevinModel
@@ -310,57 +217,12 @@ export interface ProjectedDevinRequest {
 }
 
 /**
- * Project one DSH request onto the omp transport's arguments.
- *
- * Advisory request fields the Cursor wire cannot carry (`maxTokens`,
- * `temperature`, `stop`, `purpose`) are ignored, not forwarded: the route has
- * no field for them, and Cursor applies the catalog output limit server-side.
- *
- * @param row - catalog row for the requested model.
- * @param options - the assembled DSH request.
- * @param accessToken - bearer token already resolved for this call; omit it to
- *   project before the credential is read.
- * @returns the transport arguments, ready to hand to `streamCursor`.
- * @throws LlmError with {@link CONTENT_UNSUPPORTED} for content kinds this route
- *   cannot send, and for a system message that is not part of the leading prompt.
- * @throws LlmError with {@link TOOL_ARGUMENTS_INVALID} for a historical tool call
- *   whose arguments are not a JSON object.
- * @throws LlmError with {@link UNSUPPORTED_REASONING_EFFORT} when the effort is not advertised by
- *   the model.
- */
-export function projectRequest(
-  row: CursorModelRow,
-  options: GenerateOptions<string>,
-  accessToken?: string,
-): ProjectedRequest {
-  const wireModelId = resolveWireModelId(row, options.reasoningEffort)
-  const context = projectContext(CURSOR_PROFILE, options)
-  return {
-    model: { api: CURSOR_PROFILE.api, provider: CURSOR_PROFILE.provider, ...row },
-    context,
-    options: {
-      ...(accessToken !== undefined ? { apiKey: accessToken } : {}),
-      ...(options.signal !== undefined ? { signal: options.signal } : {}),
-      ...(options.sessionId !== undefined ? { sessionId: options.sessionId } : {}),
-      ...(wireModelId !== undefined ? { wireModelId } : {}),
-      // Claim an external executor only when a tool is actually advertised.
-      // Without one there is no DSH tool loop to run a Cursor-initiated MCP
-      // call: the transport would emit an unresolved tool call that nothing
-      // answers, so it must answer the server frame itself as unknown. With one
-      // it hands the call to DSH and answers the frame with the handoff result.
-      ...(context.tools !== undefined ? { externalToolExecutor: true } : {}),
-      headers: attributionHeaders(),
-    },
-  }
-}
-
-/**
  * Project one DSH request onto the omp Devin transport's arguments.
  *
  * Devin is a chat stream, not an agent protocol: it has no external-executor
  * handoff, so that option is never sent and DSH's tool loop is the native mode.
- * The wire does carry the request knobs Cursor cannot (`maxTokens`,
- * `temperature`, `stopSequences`), so those are forwarded instead of ignored.
+ * The wire carries the request knobs (`maxTokens`, `temperature`,
+ * `stopSequences`), so those are forwarded instead of ignored.
  * No `wireModelId`: the pinned catalog has no `thinking` rows, so any requested
  * effort is refused rather than routed.
  *
@@ -701,79 +563,24 @@ function projectContext(profile: RouteProfile, options: GenerateOptions<string>)
 }
 
 /**
- * Project the request's active tool declarations onto Cursor's MCP tool list.
+ * Project the request's active tool declarations onto the transport's MCP tool list.
  *
  * `options.tools` is authoritative: DSH already folds `toolHistory` into it for
- * a route that declares no update mode, and Cursor's wire advertises one
- * declaration set per request with no way to replay an update. `deferLoading`
- * is dropped because Cursor has no deferred-loading concept; a deferred tool
- * must be callable from this route's first request or it never becomes usable.
- * A name in the profile's alias set is advertised as `dsh_<name>`; description
- * and parameters travel unchanged. A DSH tool that already carries an alias
- * name is refused: the alias maps back to the native name on the event stream,
- * so the two declarations cannot coexist.
+ * a route that declares no update mode, and the wire advertises one declaration
+ * set per request with no way to replay an update. `deferLoading` is dropped; a
+ * deferred tool must be callable from this route's first request or it never
+ * becomes usable. Description and parameters travel unchanged.
  * @param options - the assembled request.
  * @param profile - the route being projected.
  * @returns the declarations in request order, or `undefined` when none are active.
- * @throws LlmError with {@link TOOL_ALIAS_COLLISION} when a declared name is
- *   already reserved for an alias.
  */
 function projectTools(options: GenerateOptions<string>, profile: RouteProfile): readonly OmpTool[] | undefined {
   if (options.tools === undefined || options.tools.length === 0) return undefined
   const byName = new Map<string, OmpTool>()
   for (const tool of options.tools) {
-    const reservedFor = dshToolName(tool.name, profile)
-    if (reservedFor !== tool.name) {
-      throw LlmError.fromFailure({
-        message: `llm-omp-transports: the ${profile.provider} route reserves the tool name "${tool.name}" for the "${reservedFor}" tool; the DSH tool must be renamed`,
-        code: TOOL_ALIAS_COLLISION,
-      })
-    }
-    const name = wireToolName(tool.name, profile)
-    byName.set(name, { name, description: tool.description, parameters: tool.parameters })
+    byName.set(tool.name, { name: tool.name, description: tool.description, parameters: tool.parameters })
   }
   return [...byName.values()]
-}
-
-/** The wire name of one DSH tool: aliased when it collides with a native frame. */
-function wireToolName(name: string, profile: RouteProfile): string {
-  return profile.toolAliases?.has(name) === true ? `${TOOL_ALIAS_PREFIX}${name}` : name
-}
-
-/** The DSH name behind one wire tool name: an unaliased or foreign name is kept. */
-function dshToolName(name: string, profile: RouteProfile): string {
-  if (!name.startsWith(TOOL_ALIAS_PREFIX)) return name
-  const original = name.slice(TOOL_ALIAS_PREFIX.length)
-  return profile.toolAliases?.has(original) === true ? original : name
-}
-
-/**
- * Resolve the wire model id for one selected reasoning effort.
- *
- * Mirrors the transport's own resolution (`@oh-my-pi/pi-catalog`
- * `src/model-thinking.ts`, `resolveWireModelId`): a routed effort selects its
- * mapped wire id, while an advertised effort with no routing entry sends the
- * row's own id (`requestModelId ?? id`), which the transport already falls back
- * to when it is handed no `wireModelId`. Returning `undefined` for that case is
- * therefore the same request the reference implementation sends, and it keeps
- * every advertised effort acceptable. On an unrouted row every advertised
- * effort resolves to that same id, so choosing one is a wire-level no-op,
- * exactly as it is in omp.
- * @param row - catalog row whose `thinking` describes the advertised efforts.
- * @param effort - selected omp effort id, or `undefined` for the provider default.
- * @returns the routed wire id, or `undefined` to send the row's own id.
- * @throws LlmError with {@link UNSUPPORTED_REASONING_EFFORT} when the model does
- *   not advertise the selected effort at all.
- */
-function resolveWireModelId(row: CursorModelRow, effort: string | undefined): string | undefined {
-  if (effort === undefined) return undefined
-  const routing = row.thinking?.effortRouting
-  if (routing !== undefined && Object.hasOwn(routing, effort)) return routing[effort]
-  if (row.thinking?.efforts.includes(effort) === true) return undefined
-  throw new LlmError(
-    `llm-omp-transports: cursor model "${row.id}" does not advertise reasoning effort "${effort}"`,
-    UNSUPPORTED_REASONING_EFFORT,
-  )
 }
 
 /**
@@ -801,7 +608,7 @@ function systemText(content: readonly ContentBlock[], profile: RouteProfile): st
 }
 
 /**
- * Map user content to Cursor's text-only turn steps.
+ * Map user content to the transport's text-only turn steps.
  *
  * Developer content may also carry `tool-addition` / `tool-removal` blocks,
  * which have no wire representation: the active declarations travel as MCP
@@ -823,20 +630,15 @@ function plainContent(
  * Map one DSH assistant message to an omp history step.
  *
  * The model id and the transport identity stay the ones that produced the
- * message. The transport's K3 checks (`canReplayCursorThinking`,
- * `assertCursorKimiK3HistoryReplayable`) trust `api`/`provider`/`model`, so a
- * turn from another route keeps its real provider: claiming the Cursor identity
- * for it would let foreign reasoning be replayed as native thinking. Only
- * history this route produced carries the Cursor identity.
+ * message: the transport trusts `api`/`provider`/`model` when it decides how to
+ * replay history, so a turn from another route keeps its real provider, and
+ * only history this route produced carries the route identity.
  *
- * Reasoning from another provider is dropped rather than forwarded: it is not
- * Cursor-signed, the transport replays reasoning only for such history, and for
- * a K3 target the mismatched identity makes it refuse the history outright.
+ * Reasoning from another provider is dropped rather than forwarded: the
+ * transport replays reasoning only for history it can vouch for.
  *
  * Tool calls keep their provider-issued id so the transport can pair the
- * replayed call with the `toolResult` step that answers it. A name the route
- * aliases is replayed under its alias, so the declaration the request
- * advertises and the call the server saw agree.
+ * replayed call with the `toolResult` step that answers it.
  */
 function historyAssistant(
   message: DshAssistantMessage,
@@ -851,9 +653,8 @@ function historyAssistant(
       if (block.type === 'text') return [{ type: 'text', text: block.text }]
       if (block.type === 'reasoning') return routeSourced ? [{ type: 'thinking', thinking: block.text }] : []
       if (block.type === 'tool-call') {
-        const name = wireToolName(block.name, profile)
-        toolNames.set(block.id, name)
-        return [{ type: 'toolCall', id: block.id, name, arguments: toolArguments(block) }]
+        toolNames.set(block.id, block.name)
+        return [{ type: 'toolCall', id: block.id, name: block.name, arguments: toolArguments(block) }]
       }
       throw unsupportedContent(block.type, 'assistant', profile)
     }),
@@ -892,7 +693,7 @@ function historyToolResult(
   }
 }
 
-/** Parse a historical tool call's raw JSON arguments into Cursor's object shape. */
+/** Parse a historical tool call's raw JSON arguments into the transport's object shape. */
 function toolArguments(block: ToolCallBlock): Readonly<Record<string, unknown>> {
   if (block.arguments.trim().length === 0) return {}
   let value: unknown
@@ -922,9 +723,8 @@ function unsupportedContent(kind: string, role: string, profile: RouteProfile): 
  * Translate one omp event stream into DSH chunks.
  *
  * The stream shape is omp's `AssistantMessageEvent` on both routes; the profile
- * supplies the route identity inside messages, the code an unclassified
- * failure falls back to, and (Cursor only) the marker of a call the transport
- * already answered.
+ * supplies the route identity inside messages and the code an unclassified
+ * failure falls back to.
  *
  * Known-but-unsupported events (images) throw a typed error; an unknown event
  * kind throws {@link UNKNOWN_EVENT} rather than being skipped. A tool-call
@@ -935,15 +735,15 @@ function unsupportedContent(kind: string, role: string, profile: RouteProfile): 
  * @param events - the transport's event stream for one turn.
  * @param signal - caller cancellation; an abort that races a provider error
  *   classifies that error as an aborted finish, as the seam expects.
- * @param profile - route facts; defaults to the shipped Cursor route.
+ * @param profile - the route's facts.
  * @returns chunks ending with `usage` then `finish`.
  * @throws LlmError for unsupported or unrecognized events, a tool-call event
  *   without its call block, and when the source ends without a terminal event.
  */
 export async function* projectEvents(
   events: AsyncIterable<OmpAssistantMessageEvent>,
+  profile: RouteProfile,
   signal?: AbortSignal,
-  profile: RouteProfile = CURSOR_PROFILE,
 ): AsyncGenerator<StreamChunk> {
   for await (const event of events) {
     switch (event.type) {
@@ -970,33 +770,30 @@ export async function* projectEvents(
       case 'toolcall_start': {
         // Resolve the call now: DSH needs its id on every following delta, and a
         // start without a block would leave a block that can never be closed.
-        const call = toolCallOf(event.contentIndex, event.partial, profile)
-        if (isTransportResolved(call, profile)) break
+        toolCallOf(event.contentIndex, event.partial, profile)
         yield { type: 'block-start', index: event.contentIndex, blockType: 'tool-call' }
         break
       }
       case 'toolcall_delta': {
         const call = toolCallOf(event.contentIndex, event.partial, profile)
-        if (isTransportResolved(call, profile)) break
         yield {
           type: 'tool-call-delta',
           index: event.contentIndex,
           id: ToolCallId(call.id),
-          name: dshToolName(call.name, profile),
+          name: call.name,
           argumentsDelta: event.delta ?? '',
         }
         break
       }
       case 'toolcall_end': {
         const call = event.toolCall ?? toolCallOf(event.contentIndex, event.partial, profile)
-        if (isTransportResolved(call, profile)) break
         yield {
           type: 'block-end',
           index: event.contentIndex,
           block: {
             type: 'tool-call',
             id: ToolCallId(call.id),
-            name: dshToolName(call.name, profile),
+            name: call.name,
             arguments: JSON.stringify(call.arguments ?? {}),
           },
         }
@@ -1022,16 +819,6 @@ export async function* projectEvents(
     }
   }
   throw new LlmError(`llm-omp-transports: ${profile.provider} event stream ended without done/error`, STREAM_CLOSED)
-}
-
-/** Whether the route's transport already answered this tool call, so DSH must not run it. */
-function isTransportResolved(block: OmpContentBlock | undefined, profile: RouteProfile): boolean {
-  const marker = profile.transportResolvedMarker
-  return (
-    block !== undefined &&
-    marker !== undefined &&
-    Object.getOwnPropertySymbols(block).some(symbol => symbol.description === marker)
-  )
 }
 
 /**
@@ -1062,10 +849,7 @@ function toolCallOf(
  *
  * The transport leaves `stopReason` at its default `stop` for an external
  * handoff — the agent loop, not the provider, decides the turn ends on a tool
- * call — so the assembled content is what identifies a tool-call finish. Calls
- * the transport answered itself were never streamed to DSH, so they cannot be
- * what makes the turn a tool-call turn; a turn whose only content is such calls
- * still happened, so it finishes `stop` instead of the empty-response error.
+ * call — so the assembled content is what identifies a tool-call finish.
  * @param message - the assembled assistant message.
  * @param reason - the terminal event's own reason.
  * @returns the mapped finish chunk.
@@ -1079,13 +863,8 @@ function doneFinish(
   if (reason === 'toolUse') return finishOf('tool-calls')
   if (reason === 'length') return finishOf('max-tokens')
   if (reason === 'stop') {
-    // Calls the transport answered itself were never streamed to DSH, so they
-    // do not make this a tool-call turn.
-    const visible = message.content.filter(
-      block => block.type !== 'toolCall' || !isTransportResolved(block, profile),
-    )
-    if (visible.some(block => block.type === 'toolCall')) return finishOf('tool-calls')
-    if (visible.length === 0 && message.content.length === 0) {
+    if (message.content.some(block => block.type === 'toolCall')) return finishOf('tool-calls')
+    if (message.content.length === 0) {
       return finishOf('error', {
         message: `llm-omp-transports: ${profile.provider} model "${message.model}" completed the turn with no content`,
         code: EMPTY_RESPONSE_CODE,
@@ -1152,8 +931,8 @@ function failureOf(message: string, code: string, status: number | undefined): L
 /**
  * Classify a transport failure into the seam's provider-neutral code vocabulary.
  *
- * omp's provider error names arrive in the message (Cursor's transport prefixes
- * them with `Cursor`), and the transport also records the HTTP status it
+ * omp's provider error names arrive in the message, and the transport also
+ * records the HTTP status it
  * derived. Status wins because it is the transport's own classification; the
  * profile supplies the unclassified fallback.
  */
@@ -1173,7 +952,7 @@ function classifyFailure(message: string, status: number | undefined, profile: R
 /**
  * Map omp usage to the seam's disjoint counters.
  *
- * `input` is already uncached on the Cursor path (the transport subtracts cache
+ * `input` is already uncached by the transport (it subtracts cache
  * reads and writes from the prompt total), cache fields appear only when non-zero
  * (omp reports zeros, not absence), and the aggregate total is derived from the
  * disjoint buckets so a mid-turn estimate that omitted cache tokens cannot

@@ -24,7 +24,7 @@ import { createHash } from 'node:crypto'
 import { DEVIN_MODELS } from '../catalog/devin.js'
 import type { DevinModelRow, OmpDevinDiscoveredModel, OmpDevinDiscoveryOptions } from '../omp.js'
 import { DEVIN_CREDENTIAL_KEY, readDevinGrant } from './credentials.js'
-import type { CredentialRecordsLike } from '../cursor/credentials.js'
+import type { CredentialRecordsLike } from '../transport/credentials.js'
 
 /** How long a discovered roster — or a failed read — is trusted before the next ask. */
 const TTL_MS = 5 * 60 * 1000

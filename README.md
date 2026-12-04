@@ -29,9 +29,8 @@ manager.
   pasted key.
 - Two more sign in through the plugin's own bundled clients: Kilo and Z.AI
   Coding Plan.
-- Seven companion transport routes for providers the vendored pi-ai cannot
-  speak: Cursor, Devin, Antigravity CLI, Factory Droid, and the two
-  GitLab Duo routes.
+- Six companion transport routes for providers the vendored pi-ai cannot
+  speak: Devin, Antigravity CLI, Factory Droid, and the two GitLab Duo routes.
 
 **Interface**
 
@@ -133,7 +132,6 @@ Providers the vendored pi-ai cannot speak are served by the companion
 
 | Route | Sign-in | Refresh | Model rows |
 |---|---|---|---|
-| `cursor` | browser page + poll | on the credential seam | 123 |
 | `devin` | paste the landed callback URL, or import the Devin CLI seat key | none — sign in again | 1 seed, then the account's roster |
 | `factory-droid` | WorkOS device code (URL + user code) | one refresh in a 60 s window, keeps `orgId`/`region` | 77 |
 | `gitlab-duo` | PKCE loopback `localhost:8080/callback`, no port fallback, paste fallback | one refresh in a 60 s window | 16 |
@@ -142,9 +140,6 @@ Providers the vendored pi-ai cannot speak are served by the companion
 <details>
 <summary>Per-route notes</summary>
 
-- **Cursor** — streams text and reasoning and hands tool calls to DSH's tool
-  loop; images are refused with a typed error. The client presents Cursor's
-  vendor-internal OAuth identity.
 - **Devin** — no refresh. The browser sign-in derives an expiry from the token
   (JWT `exp` minus five minutes, else one year); the CLI import's seat key has
   none, so that row is a static bearer with a blank countdown column.
@@ -290,7 +285,7 @@ seven pi-ai rows are the provider's own grants. `kilo` is listed twice on
 purpose: the same route takes an API key as an extra built-in and an account
 through its bundled client.
 
-**Transport routes — 6** — `cursor`, `devin`, `antigravity-cli`,
+**Transport routes — 5** — `devin`, `antigravity-cli`,
 `factory-droid`, `gitlab-duo`, `gitlab-duo-agent`; sign-in,
 refresh and model detail live in [Transport routes](#transport-routes).
 

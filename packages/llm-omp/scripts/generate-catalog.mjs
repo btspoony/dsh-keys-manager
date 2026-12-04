@@ -11,21 +11,9 @@
  * The output is deterministic — rows sorted by id, generated values only, fixed
  * formatting — so regenerating an unchanged pin produces byte-identical files.
  * Every field is kept only because something reads it: the DSH model metadata,
- * or the omp transport itself (`thinking`, `cursorMaxMode*`, `requestModelId`,
- * `requiresCursorToolSchemaProjection`, `compat`, `cost`). `cost` is not shown
- * by DSH, but the transport prices the turn from it and fails without it.
- *
- * Reasoning efforts are copied verbatim, including rows that advertise efforts
- * with no `effortRouting` (19 of the pinned catalog's 123 cursor rows). omp
- * resolves an unrouted effort to the row's own wire id (`requestModelId ?? id`)
- * in `@oh-my-pi/pi-catalog/src/model-thinking.ts`, and every downstream wire
- * decision (`cursorMaxMode`, discovery route, `cursorModelParameters`) derives
- * from that one id, so on those rows every advertised effort sends exactly the
- * same request: effort selection is a wire-level no-op, exactly as in omp. The
- * list is still carried unfiltered because the catalog advertises it and the
- * projection mirrors the fallback; `tests/adapter-text.test.ts` asserts every
- * advertised effort resolves, so an omp bump that starts refusing one fails
- * there instead of surfacing as a runtime `UNSUPPORTED_REASONING_EFFORT`.
+ * or the omp transport itself (`thinking`, `requestModelId`, `compat`, `cost`).
+ * `cost` is not shown by DSH, but the transport prices the turn from it and
+ * fails without it.
  *
  * @module dsh-llm-omp-transports/generate-catalog
  */
@@ -95,39 +83,6 @@ function reduceCost(cost) {
     cacheRead: cost.cacheRead,
     cacheWrite: cost.cacheWrite,
   }
-}
-
-/**
- * Reduce one Cursor catalog row to the fields the seam and the transport consume.
- *
- * @param row - one `models.json` Cursor row.
- * @returns the generated row, with absent optionals omitted rather than null.
- */
-function reduceCursor(row) {
-  const out = {
-    id: row.id,
-    name: row.name,
-    baseUrl: row.baseUrl,
-    contextWindow: row.contextWindow,
-    maxTokens: row.maxTokens,
-    input: [...row.input],
-    cost: reduceCost(row.cost),
-  }
-  if (row.cursorMaxMode !== undefined && row.cursorMaxMode !== null) out.cursorMaxMode = row.cursorMaxMode
-  if (row.cursorMaxModeRoutes) out.cursorMaxModeRoutes = { ...row.cursorMaxModeRoutes }
-  if (row.thinking) {
-    out.thinking = {
-      mode: row.thinking.mode,
-      efforts: [...(row.thinking.efforts ?? [])],
-      ...(row.thinking.effortRouting ? { effortRouting: { ...row.thinking.effortRouting } } : {}),
-    }
-  }
-  if (row.requestModelId !== undefined) out.requestModelId = row.requestModelId
-  out.requiresGlyphTokenization = row.requiresGlyphTokenization === true
-  if (row.requiresCursorToolSchemaProjection !== undefined) {
-    out.requiresCursorToolSchemaProjection = row.requiresCursorToolSchemaProjection
-  }
-  return out
 }
 
 /**
@@ -353,34 +308,6 @@ function reduceGitLabDuoAgent(row) {
  * rendering, sort order and provenance shape are shared.
  */
 const PROVIDERS = [
-  {
-    key: 'cursor',
-    out: join(packageRoot, 'src', 'catalog', 'cursor.ts'),
-    constName: 'CURSOR_MODELS',
-    sourceConst: 'CURSOR_CATALOG_SOURCE',
-    rowType: 'CursorModelRow',
-    sourceFile: 'src/models.json',
-    select: (_data, key, catalog) => getCatalogProvider(catalog, key),
-    summary: 'Every Cursor model the pinned catalog serves, sorted by id.',
-    reduce: reduceCursor,
-    doc: ({ version, rowCount, sourceHash }) => `/**
- * Generated Cursor model table — do not edit by hand.
- *
- * Source: \`@oh-my-pi/pi-catalog@${version}\` \`src/models.json\` key \`cursor\`
- * (${rowCount} rows, ${sourceHash}). Regenerate with \`pnpm -C packages/llm-omp run generate:catalog\`.
- *
- * The drift gate in \`tests/build.test.ts\` pins the same package version and
- * source hash, so an omp bump fails there before this table can describe the
- * wrong models.
- *
- * Rows that advertise efforts without routing them are carried unchanged, and
- * on each of them every advertised effort resolves to the same wire id (the
- * row's own, \`requestModelId ?? id\`): selecting one is a wire-level no-op,
- * exactly as in omp. No row's effort list is filtered.
- *
- * @module dsh-llm-omp-transports/catalog/cursor
- */`,
-  },
   {
     key: 'devin',
     out: join(packageRoot, 'src', 'catalog', 'devin.ts'),

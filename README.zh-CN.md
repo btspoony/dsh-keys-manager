@@ -23,7 +23,7 @@ DSH Keys Manager 是一个 DeepSeek Harness 插件，把一个提供商 API key 
 
 - 七家 pi-ai OAuth 提供商可以以账户身份入池，而不必粘贴 key。
 - 另有两条通过本插件自带的登录客户端入池：Kilo 与 Z.AI Coding Plan。
-- 随附六条传输路由，服务随附 pi-ai 无法支持的提供商：Cursor、Devin、Antigravity CLI、Factory Droid 与两条 GitLab Duo 路由。
+- 随附五条传输路由，服务随附 pi-ai 无法支持的提供商：Devin、Antigravity CLI、Factory Droid 与两条 GitLab Duo 路由。
 
 **界面**
 
@@ -89,7 +89,6 @@ dsh plugin --profile web link .
 
 | 路由 | 登录 | 刷新 | 模型行数 |
 |---|---|---|---|
-| `cursor` | 浏览器页面 + 轮询 | 在凭据 seam 上 | 123 |
 | `devin` | 粘贴浏览器最终落到的地址 | 无 —— 需重新登录 | 2 |
 | `factory-droid` | WorkOS 设备码（网址 + 用户码） | 60 秒窗口内刷新一次，保留 `orgId`/`region` | 77 |
 | `gitlab-duo` | PKCE 回环 `localhost:8080/callback`，无端口回落，可粘贴兜底 | 60 秒窗口内刷新一次 | 16 |
@@ -98,7 +97,6 @@ dsh plugin --profile web link .
 <details>
 <summary>各路由说明</summary>
 
-- **Cursor** —— 支持文本与推理流，把工具调用交给 DSH 的工具循环；遇到图片块以类型化错误拒绝。该客户端呈现 Cursor 厂商内部的 OAuth 身份。
 - **Devin** —— 没有刷新：记录是静态 bearer，有效期由令牌推导（JWT `exp` 减五分钟，否则一年）；没有可读有效期时行显示 `active`，倒计时列留空。
 - **Antigravity CLI** —— `antigravity-cli` ACP 路由（经 `antigravity-login` 登录）。
   上游 omp 19.3+ 已移除 Cloud Code Assist OAuth 提供商（`google-gemini-cli` /
@@ -210,7 +208,7 @@ $DSH_HOME/keys-manager/state.json
 
 两个插件签发的凭据是静态的，标记为 `signin:kilo` / `signin:zai-coding-plan`，不会向 `llm-pi-ai/<provider>` 写入任何内容；七条 pi-ai 行则是提供商自己的授权。`kilo` 出现两次是刻意的：同一条路由既可以作为插件额外内置路由收 API key，也可以通过自带客户端以账户身份入池。
 
-**传输路由 —— 6** —— `cursor`、`devin`、`antigravity-cli`、`factory-droid`、`gitlab-duo`、`gitlab-duo-agent`；登录、刷新与模型细节见[传输路由](#传输路由)。
+**传输路由 —— 5** —— `devin`、`antigravity-cli`、`factory-droid`、`gitlab-duo`、`gitlab-duo-agent`；登录、刷新与模型细节见[传输路由](#传输路由)。
 
 </details>
 

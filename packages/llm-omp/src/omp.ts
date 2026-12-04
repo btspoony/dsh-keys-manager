@@ -1,8 +1,8 @@
 /**
- * Structural contract between this plugin and the omp Cursor transport.
+ * Structural contract between this plugin and the omp transports.
  *
- * The transport is a build-time artifact (`lib/omp/cursor.mjs`, built from
- * `@oh-my-pi/pi-ai@18.12.3`), so this module declares the subset of omp's
+ * The transports are build-time artifacts (`lib/omp/*.mjs`, built from
+ * the pinned `@oh-my-pi/*` sources), so this module declares the subset of omp's
  * shapes the plugin constructs or reads — not a copy of omp's own types. Only
  * declared members are part of the contract:
  *
@@ -11,7 +11,7 @@
  *   not need them, while history mapping always supplies them;
  * - a content block carries `text`, `thinking`, or a tool call; image blocks are
  *   recognized by their `type` and rejected where this route cannot carry them;
- * - the drift gate in `tests/build.test.ts` pins the omp version and source
+ * - the drift gates in `tests/build-*.test.ts` pin the omp version and source
  *   hashes, so a bump that changes these shapes fails before the plugin reads
  *   them.
  *
@@ -24,43 +24,6 @@ export interface ModelCost {
   readonly output: number
   readonly cacheRead: number
   readonly cacheWrite: number
-}
-
-/** Cursor's thinking-effort metadata: the offered efforts and their wire models. */
-export interface CursorModelThinking {
-  readonly mode: string
-  readonly efforts: readonly string[]
-  /** Effort → wire model id (`off` means the row's own id). */
-  readonly effortRouting?: Readonly<Record<string, string>>
-}
-
-/** One row of the generated Cursor model table. */
-export interface CursorModelRow {
-  readonly id: string
-  readonly name: string
-  readonly baseUrl: string
-  /** Combined request and response context window in tokens. */
-  readonly contextWindow: number
-  /** Per-response output cap the catalog advertises. */
-  readonly maxTokens: number
-  readonly input: ('text' | 'image')[]
-  readonly cost: ModelCost
-  /** `max_mode` marker; only meaningful per routed wire id on collapsed rows. */
-  readonly cursorMaxMode?: boolean
-  /** Per-wire-id `max_mode` markers when the row collapsed several wire ids. */
-  readonly cursorMaxModeRoutes?: Readonly<Record<string, boolean>>
-  readonly thinking?: CursorModelThinking
-  /** Wire model id to request when it differs from {@link id}. */
-  readonly requestModelId?: string
-  readonly requiresGlyphTokenization: boolean
-  /** Whether tool schemas need Cursor's schema combiner projection. */
-  readonly requiresCursorToolSchemaProjection?: boolean
-}
-
-/** The omp model object: one catalog row plus the transport identity. */
-export interface OmpCursorModel extends CursorModelRow {
-  readonly api: 'cursor-agent'
-  readonly provider: 'cursor'
 }
 
 /** Devin's resolved compat trio: the required keys of omp's `ResolvedDevinCompat`. */
@@ -293,9 +256,8 @@ export interface OmpAssistantMessage {
   /**
    * Provider identity of the turn that produced this message (outbound history).
    *
-   * The transport replays reasoning only when `api`/`provider`/`model` name the
-   * Cursor target (`canReplayCursorThinking`), so a turn from another route
-   * keeps its real provider here instead of the Cursor identity.
+   * The transport replays reasoning only when `api`/`provider`/`model` name its
+   * own target, so a turn from another route keeps its real provider here.
    */
   readonly api?: string
   /** Present on outbound history; see {@link api}. */
@@ -326,7 +288,7 @@ export interface OmpToolResultMessage {
 /** Conversation history the transport accepts from the plugin. */
 export type OmpHistoryMessage = OmpUserMessage | OmpAssistantMessage | OmpToolResultMessage
 
-/** One tool declaration advertised to Cursor as an MCP tool. */
+/** One tool declaration advertised to the transport as an MCP tool. */
 export interface OmpTool {
   readonly name: string
   readonly description: string
@@ -437,21 +399,6 @@ export type OmpAssistantMessageEvent =
   | OmpDoneEvent
   | OmpErrorEvent
 
-/** Request options handed to the omp transport. */
-export interface OmpCursorOptions {
-  /** Bearer token for Cursor's RPCs. */
-  readonly apiKey: string
-  readonly signal?: AbortSignal
-  /** Session id reused as the Cursor conversation id, for transport affinity. */
-  readonly sessionId?: string
-  /** Wire model id selected by thinking-effort routing. */
-  readonly wireModelId?: string
-  /** Accept unhandled MCP calls as handoffs to DSH's own tool loop. */
-  readonly externalToolExecutor?: boolean
-  readonly headers?: Readonly<Record<string, string>>
-  readonly transport?: 'auto' | 'http2' | 'http1'
-}
-
 /** Request options handed to the omp devin transport. */
 export interface OmpDevinOptions {
   /** Devin session token; the transport prefixes its wire scheme itself. */
@@ -535,16 +482,6 @@ export interface OmpContext {
   /** Active tool declarations, advertised to Devin as chat tools. */
   readonly tools?: readonly OmpTool[]
 }
-
-/** The Cursor route's name for {@link OmpContext}. */
-export type OmpCursorContext = OmpContext
-
-/** The injected transport shape: omp's `streamCursor`. */
-export type OmpCursorTransport = (
-  model: OmpCursorModel,
-  context: OmpContext,
-  options: OmpCursorOptions,
-) => AsyncIterable<OmpAssistantMessageEvent>
 
 /** The injected devin transport shape: omp's `streamDevin`. */
 export type OmpDevinTransport = (

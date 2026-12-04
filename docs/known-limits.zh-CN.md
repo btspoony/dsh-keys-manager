@@ -28,14 +28,14 @@ Keys Manager 插件当前的设计边界：
 - 这些登录只能从 Keys Manager 页面发起。DSH CLI 与 Models 页面都不会触发它们，也不会写入 `llm-pi-ai/<provider>` 授权记录。
 - 签发得到的凭据就是该提供商池中的又一行：没有按账户的轮换或排名，与上述七家 pi-ai OAuth 账户一致。
 
-## 传输路由（Cursor、Devin、Google、Factory Droid、GitLab Duo）
+## 传输路由（Devin、Antigravity CLI、Factory Droid、GitLab Duo）
 
-- 六条传输路由（`cursor`、`devin`、`antigravity-cli`、`factory-droid`、`gitlab-duo`、`gitlab-duo-agent`）每一条都在 `llm-omp-transports/<route>` 只保留一条授权：其后没有 key 池，也没有可按账户配置的轮换。
-- 只要授权的 `access` 令牌可用且该路由能使用它，状态就是 `active`：要么 `expires` 在未来，要么仅在 `devin` 上完全没有 `expires`（其解析器接受的静态 bearer 形态）。Devin 的 CLI 导入写入的正是这种记录（导入的席位密钥既不失效也不刷新），而浏览器登录仍从令牌推导有效期；这类行不显示有效期与倒计时。Cursor 解析器需要带有效期的授权，因此同样的记录出现在 `cursor` 上会显示 `needs-reauth`。若 `expires` 存在但无法读取，那是损坏的记录而非静态 bearer，路由会上报 `needs-reauth`。
-- 授权过期在 Cursor 与 Devin 上的后果不同：Devin 没有刷新令牌，过期后停止服务，直到重新登录；Cursor 在凭据 seam 上自动刷新并继续服务，只有刷新被拒或没有存刷新令牌时才停止。
+- 五条传输路由（`devin`、`antigravity-cli`、`factory-droid`、`gitlab-duo`、`gitlab-duo-agent`）每一条都在 `llm-omp-transports/<route>` 只保留一条授权：其后没有 key 池，也没有可按账户配置的轮换。
+- 只要授权的 `access` 令牌可用且该路由能使用它，状态就是 `active`：要么 `expires` 在未来，要么仅在 `devin` 上完全没有 `expires`（其解析器接受的静态 bearer 形态）。Devin 的 CLI 导入写入的正是这种记录（导入的席位密钥既不失效也不刷新），而浏览器登录仍从令牌推导有效期；这类行不显示有效期与倒计时。需要带有效期授权的路由在同样的记录上会显示 `needs-reauth`。若 `expires` 存在但无法读取，那是损坏的记录而非静态 bearer，路由会上报 `needs-reauth`。
+- 授权过期的后果按路由而定：Devin 没有刷新令牌，过期后停止服务，直到重新登录；存有刷新令牌的路由会在凭据 seam 上自动刷新并继续服务，只有刷新被拒或没有存刷新令牌时才停止。
 - Devin 提供两种登录方式：浏览器授权页 + 粘贴回调（本机没有监听端口），以及**直接导入官方 Devin CLI 已保存的席位密钥**（`devin auth login` → `$XDG_DATA_HOME/devin/credentials.toml`，其次 `~/.local/share`，再次 macOS 的 Library 路径），后者完全离线、无需浏览器。Windsurf 企业席位的独立登录流程未移植。
 - Devin 的模型目录是**按账号授权**的：插件内置表只有一行种子（`swe-1-6`），登录后由 `GetCliModelConfigs` 发现该账号的真实模型列表（结果服务五分钟，失败也只在窗口过后才重试）。发现失败时沿用该账号上一次成功的目录（从未成功过则为种子）；未登录与切换账号一律回落到种子——绝不沿用上一个账号的行——因此路由不会列出空列表，也不会因为发现变慢而让对话失败。
-- Cursor 与 Devin 两个客户端都是非官方实现，真实端点均未验证。它们的具体风险（厂商身份、ToS 风险、不转发图片、Devin 无刷新）见[传输包的已知限制](../packages/llm-omp/docs/known-limits.md)。
+- 各传输客户端都是非官方实现，真实端点均未验证。具体风险（厂商身份、ToS 风险、不转发图片、Devin 无刷新）见[传输包的已知限制](../packages/llm-omp/docs/known-limits.md)。
 - 随 `@oh-my-pi` 19.4.2 升级，已移除 Cloud Code Assist OAuth hub 路由
   `google-gemini-cli` 与 `google-antigravity`（上游 omp 19.3+ 已删除这些提供商）。
   Antigravity 仅保留为 `antigravity-cli` ACP 路由，不能当作 `google-gemini-cli`

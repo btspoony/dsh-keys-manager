@@ -848,10 +848,9 @@ test('batch A and B route ids resolve, the non-portable ones stay absent', async
   // Factory Droid's billing read needs only the grant's own bearer + org id, so
   // the quota path can reach it (`I-000317`).
   assert.equal(quotaProbe('factory-droid'), factoryDroidQuotaProbe)
-  // Cursor stays absent: its usage payloads are monthly billing buckets, and a
-  // monthly-only window is never relabelled as session/week.
-  // `openrouter` has no reference implementation, `ollama-cloud` no endpoint.
-  for (const route of ['cursor', 'openrouter', 'ollama-cloud']) {
+  // `openrouter` has no reference implementation, `ollama-cloud` no endpoint;
+  // the transport routes without a probe answer `absent` the same way.
+  for (const route of ['gitlab-duo', 'openrouter', 'ollama-cloud']) {
     assert.equal(quotaProbe(route), undefined, route)
     const snapshot = await resolveQuota(route, { token: 'tok' })
     assert.equal(snapshot.status, 'absent', route)

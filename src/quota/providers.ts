@@ -554,9 +554,6 @@ export const clineQuotaProbe: QuotaProbe = async ({ token, signal, fetch }) => {
  * Deliberately absent, each verified against a reference implementation:
  * - `ollama-cloud`: the pinned reference (oh-my-pi `packages/ai/src/usage/ollama.ts`)
  *   reports no standalone quota endpoint for Ollama.
- * - `cursor`: absent because its only usable numbers are a **monthly** billing
- *   bucket (`billingCycleEnd` / `usage-summary`) that no probe reads yet; a
- *   monthly period is never relabelled as a week.
  * - `openrouter`: no reference in tokscale, magpie or oh-my-pi reads a usage
  *   endpoint, so `GET /api/v1/key`'s shape is unconfirmed and unshipped.
  *
