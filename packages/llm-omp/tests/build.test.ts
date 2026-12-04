@@ -61,12 +61,6 @@ const packageRoot = dirname(testsDir)
 const CEILINGS: Readonly<Record<string, number>> = {
   cursor: 2_000_000,
   devin: 1_920_000,
-  // google: 1 303 142 bytes measured (one artifact, both Cloud Code Assist
-  // routes) -> 1 960 000. Its graph is the Cursor-sized provider plus the
-  // Anthropic image prep module and the vendor identity headers; a size above
-  // 1.5x that measurement means a catalog or another provider graph was pulled
-  // back into the bundle, not that the route grew.
-  google: 1_960_000,
   // factory-droid: 2 008 424 bytes measured (200 modules) -> 3 120 000. Its graph
   // is the largest by construction: the wire multiplexer keeps three providers
   // (anthropic + both OpenAI encoders), the KDL registry (`rules.json`, 468 KB) and
@@ -137,7 +131,6 @@ const EXPORTS: Readonly<Record<string, readonly string[]>> = {
   // The chat stream plus the account-scoped catalog read (the route's roster
   // is credential-scoped, so discovery is part of the artifact).
   devin: ['fetchDevinModels', 'streamDevin'],
-  google: ['streamGoogleGeminiCli'],
   'factory-droid': ['streamFactoryDroid'],
   'gitlab-duo-agent': ['streamGitLabDuoWorkflow'],
   'gitlab-duo': ['streamGitLabDuo'],
@@ -170,7 +163,7 @@ if (entries.length === 0 || entries.some(entry => entry.metafile === undefined))
 
 /**
  * Shim module name → the same package-relative key the build records.
- * `pi-utils` comes from the entry: the Google build resolves it to the
+ * `pi-utils` comes from the entry: an extended entry resolves it to the
  * extension module, and reach is measured against that build's surface.
  */
 function shimPaths(entry: OmpEntry): Record<string, string> {
@@ -271,7 +264,6 @@ describe('omp packed surface', () => {
       'lib/index.d.ts',
       'lib/omp/cursor.mjs',
       'lib/omp/devin.mjs',
-      'lib/omp/google.mjs',
       'lib/omp/factory-droid.mjs',
       'lib/omp/gitlab-duo.mjs',
       'lib/omp/gitlab-duo-agent.mjs',
@@ -282,7 +274,6 @@ describe('omp packed surface', () => {
     // Metafiles are build intermediates, not part of the published surface.
     expect(listing).not.toContain('lib/omp/cursor.metafile.json')
     expect(listing).not.toContain('lib/omp/devin.metafile.json')
-    expect(listing).not.toContain('lib/omp/google.metafile.json')
     expect(listing).not.toContain('lib/omp/factory-droid.metafile.json')
     expect(listing).not.toContain('lib/omp/gitlab-duo-agent.metafile.json')
     expect(listing).not.toContain('lib/omp/gitlab-duo.metafile.json')

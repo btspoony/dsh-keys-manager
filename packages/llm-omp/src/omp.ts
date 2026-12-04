@@ -112,7 +112,8 @@ export interface OmpDevinDiscoveredModel {
   readonly maxTokens: number | null
   readonly input: ('text' | 'image')[]
   readonly cost: ModelCost
-  readonly reasoning: boolean
+  /** Optional in pi-ai 19.x ModelSpec; treat missing as false at row projection. */
+  readonly reasoning?: boolean
   /** Sparse compat: omp's row carries a `ResolvedDevinCompat`, whose required trio defaults here. */
   readonly compat?: {
     readonly trustExplicitThinkingOnly?: boolean
@@ -250,28 +251,7 @@ export interface GitLabDuoAgentModelRow {
 }
 
 /** The omp model object for a Google row: one catalog row plus the transport identity. */
-export interface OmpGoogleModel extends GoogleModelRow {
-  readonly api: 'google-gemini-cli'
-  readonly provider: 'google-gemini-cli'
-}
 
-/** Explicit thinking-off suppression: CCA re-applies the baked per-id default when omitted. */
-export type OmpGoogleThinkingSuppress = { readonly level: 'MINIMAL' | 'LOW' | 'MEDIUM' | 'HIGH' } | { readonly budget: number }
-
-/**
- * The Google provider's thinking configuration.
- *
- * Mirrors `GoogleGeminiCliOptions['thinking']`: `budgetTokens` for the
- * budget-mode rows (Gemini 2.x, the Anthropic-shaped Antigravity rows) and
- * `level` for the `google-level` rows (Gemini 3+).
- */
-export interface OmpGoogleThinking {
-  readonly enabled: boolean
-  readonly budgetTokens?: number
-  readonly level?: 'MINIMAL' | 'LOW' | 'MEDIUM' | 'HIGH'
-  /** Present only when thinking is off on a `suppressWhenOff` row. */
-  readonly suppress?: OmpGoogleThinkingSuppress
-}
 
 /** Token counters omp reports for one turn. */
 export interface OmpUsage {
@@ -523,36 +503,6 @@ export interface OmpFactoryDroidOptions {
   readonly fetch?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 }
 
-/**
- * Request options handed to the omp Google transport (`streamGoogleGeminiCli`).
- *
- * No `headers`: caller headers merge last on the Cloud Code Assist wire and
- * would overwrite the vendor `user-agent` the provider sets (`GeminiCLI/…`,
- * `antigravity/hub/…`). Attribution travels through `fetch` instead.
- */
-export interface OmpGoogleOptions {
-  /**
-   * The provider's credential envelope, as JSON:
-   * `{token, projectId, refreshToken?, expiresAt?, email?}`.
-   *
-   * omp's `parseGeminiCliCredentials` reads it and refuses a missing `token` or
-   * `projectId`, so the plugin hands the parsed record over verbatim.
-   */
-  readonly apiKey: string
-  readonly signal?: AbortSignal
-  /** Forwarded as the Cloud Code Assist request's own `sessionId`. */
-  readonly sessionId?: string
-  /** Forwarded output cap; the thinking budget is added on top, as omp does. */
-  readonly maxTokens?: number
-  readonly temperature?: number
-  /** Wire model id selected by thinking-effort routing. */
-  readonly requestModelId?: string
-  readonly thinking?: OmpGoogleThinking
-  /** Antigravity endpoint-failover state; the provider keys it itself. */
-  readonly providerSessionState?: Map<string, unknown>
-  /** Fill-absent attribution wrapper (`src/transport/fetch.ts`). */
-  readonly fetch?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
-}
 
 /** The omp model object for an Antigravity CLI (ACP) row: the CLI owns the endpoint. */
 export interface OmpAntigravityCliModel extends GoogleModelRow {
@@ -718,9 +668,3 @@ export type OmpFactoryDroidTransport = (
   options: OmpFactoryDroidOptions,
 ) => AsyncIterable<OmpAssistantMessageEvent>
 
-/** The injected Google transport shape: omp's `streamGoogleGeminiCli` for both routes. */
-export type OmpGoogleTransport = (
-  model: OmpGoogleModel,
-  context: OmpContext,
-  options: OmpGoogleOptions,
-) => AsyncIterable<OmpAssistantMessageEvent>

@@ -25,6 +25,11 @@ import {
 // Reached by the Devin discovery graph when it names a server-declared model
 // family; omp's own implementation, since a slug is an id the server answers to.
 export { slugify } from '@oh-my-pi/pi-utils/slugify'
+// 19.4.x Cursor / error graph: re-export omp's own helpers (not reimplemented).
+export { asRecord, errorMessage } from '@oh-my-pi/pi-utils/type-guards'
+export { formatBytes, formatDuration } from '@oh-my-pi/pi-utils/format'
+export { tryParseJson } from '@oh-my-pi/pi-utils/json'
+export { readBoundedBody } from '@oh-my-pi/pi-utils/bounded-json'
 
 /** Environment accessor omp reads as a record (`$env.KEY`). */
 export const $env: Record<string, string | undefined> = new Proxy(

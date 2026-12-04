@@ -1809,7 +1809,7 @@ describe('account ui', () => {
     const unmanaged = makeState()
     unmanaged.providers[0] = {
       ...makeState().providers[0]!,
-      provider: 'google-gemini-cli',
+      provider: 'antigravity-cli',
       displayName: 'Google Gemini CLI',
       managed: false,
       configured: false,

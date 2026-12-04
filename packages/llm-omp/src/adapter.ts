@@ -32,7 +32,6 @@ import { FACTORY_DROID_MODELS } from './catalog/factory-droid.js'
 import { GITLAB_DUO_MODELS } from './catalog/gitlab-duo.js'
 import { GITLAB_DUO_AGENT_MODELS } from './catalog/gitlab-duo-agent.js'
 import { ANTIGRAVITY_CLI_MODELS } from './catalog/antigravity-cli.js'
-import { GOOGLE_GEMINI_CLI_MODELS } from './catalog/google-gemini-cli.js'
 import { CURSOR_CREDENTIAL_KEY } from './cursor/credentials.js'
 import { DEVIN_CREDENTIAL_KEY } from './devin/credentials.js'
 import {
@@ -42,7 +41,6 @@ import {
   FACTORY_DROID_PROFILE,
   GITLAB_DUO_AGENT_PROFILE,
   GITLAB_DUO_PROFILE,
-  GOOGLE_GEMINI_CLI_PROFILE,
   abortedFinish,
   projectDevinRequest,
   projectEvents,
@@ -50,7 +48,6 @@ import {
   projectGitLabDuoAgentRequest,
   projectGitLabDuoRequest,
   projectAntigravityCliRequest,
-  projectGoogleRequest,
   projectRequest,
 } from './projection.js'
 import type { RouteProfile } from './projection.js'
@@ -74,8 +71,6 @@ import type {
   OmpGitLabDuoWorkflowOptions,
   OmpAntigravityCliModel,
   OmpAntigravityCliOptions,
-  OmpGoogleModel,
-  OmpGoogleOptions,
 } from './omp.js'
 
 /** The Cursor provider route this adapter owns. */
@@ -84,8 +79,6 @@ export const CURSOR_ROUTE = 'cursor'
 export const DEVIN_ROUTE = 'devin'
 /** The Antigravity ACP provider route this adapter owns. */
 export const ANTIGRAVITY_CLI_ROUTE = 'antigravity-cli'
-/** The Gemini CLI provider route this adapter owns. */
-export const GOOGLE_GEMINI_CLI_ROUTE = 'google-gemini-cli'
 /** The Factory Droid provider route this adapter owns. */
 export const FACTORY_DROID_ROUTE = 'factory-droid'
 /** The GitLab Duo proxy provider route this adapter owns. */
@@ -157,7 +150,6 @@ export interface TransportRoute<Row extends TransportRow, Model, Options extends
     | 'factory-droid'
     | 'gitlab-duo'
     | 'gitlab-duo-agent'
-    | 'google-gemini-cli'
     | 'antigravity-cli'
   /** Models-page / provider-info display name. */
   readonly displayName: string
@@ -198,26 +190,6 @@ export const DEVIN_TRANSPORT_ROUTE: TransportRoute<DevinModelRow, OmpDevinModel,
   models: DEVIN_MODELS,
   project: projectDevinRequest,
 }
-
-/**
- * The two Google routes' facts.
- *
- * One artifact serves both: `streamGoogleGeminiCli` dispatches on
- * `model.provider`, so only the profile, the catalog and the credential record
- * differ. The credential key is the route id under the package namespace
- * (`llm-omp-transports/<route>`), as it is for cursor and devin; the Google
- * resolver reads and writes those records.
- */
-export const GOOGLE_GEMINI_CLI_TRANSPORT_ROUTE: TransportRoute<GoogleModelRow, OmpGoogleModel, OmpGoogleOptions> = {
-  id: GOOGLE_GEMINI_CLI_ROUTE,
-  displayName: 'Google Gemini CLI',
-  credentialKey: `llm-omp-transports/${GOOGLE_GEMINI_CLI_ROUTE}`,
-  profile: GOOGLE_GEMINI_CLI_PROFILE,
-  models: GOOGLE_GEMINI_CLI_MODELS,
-  project: (row, options) => projectGoogleRequest(row, GOOGLE_GEMINI_CLI_PROFILE, options),
-  efforts: row => row.thinking?.efforts,
-}
-
 
 /**
  * The Antigravity CLI (ACP) route's facts.
@@ -598,17 +570,6 @@ export class OmpDevinAdapter extends OmpTransportAdapter<DevinModelRow, OmpDevin
     super({ route: DEVIN_TRANSPORT_ROUTE, ...options })
   }
 }
-
-/** The DSH llm adapter configuration for a Google route. */
-export type OmpGoogleAdapterConfig = OmpAdapterOptions<OmpGoogleModel, OmpGoogleOptions, GoogleModelRow>
-
-/** The Gemini CLI adapter: the bundled `streamGoogleGeminiCli` over the Gemini CLI catalog. */
-export class OmpGoogleGeminiCliAdapter extends OmpTransportAdapter<GoogleModelRow, OmpGoogleModel, OmpGoogleOptions> {
-  constructor(options: OmpGoogleAdapterConfig) {
-    super({ route: GOOGLE_GEMINI_CLI_TRANSPORT_ROUTE, ...options })
-  }
-}
-
 
 /** The Antigravity ACP adapter: the bundled `streamAntigravityCli` over the `agy` catalog. */
 export class OmpAntigravityCliAdapter extends OmpTransportAdapter<

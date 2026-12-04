@@ -289,7 +289,7 @@ describe('OmpCursorAdapter catalog', () => {
     const { adapter } = adapterFor('cursor-text.jsonl')
     const models = await adapter.listModels(CURSOR_ROUTE)
 
-    expect(models).toHaveLength(123)
+    expect(models).toHaveLength(197)
     expect(models.find(model => model.id === 'claude-4.5-sonnet')).toEqual({
       provider: 'cursor',
       id: 'claude-4.5-sonnet',

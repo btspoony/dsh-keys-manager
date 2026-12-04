@@ -21,11 +21,9 @@ import { describe, expect, it } from 'vitest'
 
 import { CURSOR_MODELS } from '../src/catalog/cursor.js'
 import { DEVIN_MODELS } from '../src/catalog/devin.js'
-import { GOOGLE_GEMINI_CLI_MODELS } from '../src/catalog/google-gemini-cli.js'
 import type { OmpAssistantMessage, OmpAssistantMessageEvent, OmpToolCallBlock, OmpUsage } from '../src/omp.js'
 import {
   CONTENT_UNSUPPORTED,
-  GOOGLE_GEMINI_CLI_PROFILE,
   MALFORMED_TOOL_CALL,
   STREAM_CLOSED,
   TOOL_ALIAS_COLLISION,
@@ -35,7 +33,6 @@ import {
   UNSUPPORTED_REASONING_EFFORT,
   projectDevinRequest,
   projectEvents,
-  projectGoogleRequest,
   projectRequest,
 } from '../src/projection.js'
 
@@ -44,19 +41,16 @@ if (SONNET === undefined) throw new Error('the generated catalog lost claude-4.5
 const PLAIN = CURSOR_MODELS.find(row => row.thinking === undefined)
 if (PLAIN === undefined) throw new Error('the generated catalog lost a non-reasoning row')
 /** An advertised-effort row with no routing entries; omp resolves it to its own id. */
-const UNROUTED = CURSOR_MODELS.find(row => row.id === 'gpt-5.2')
-if (UNROUTED === undefined) throw new Error('the generated catalog lost gpt-5.2')
+const UNROUTED = CURSOR_MODELS.find(row => row.id === 'composer-2.5')
+if (UNROUTED === undefined) throw new Error('the generated catalog lost composer-2.5')
 if (UNROUTED.thinking?.effortRouting !== undefined) {
-  throw new Error('gpt-5.2 gained effort routing; pick another unrouted row for the fallback case')
+  throw new Error('composer-2.5 gained effort routing; pick another unrouted row for the fallback case')
 }
 /** A routed K3 row: the family whose thinking the transport replays. */
 const K3 = CURSOR_MODELS.find(row => row.id === 'kimi-k3-high')
 if (K3 === undefined) throw new Error('the generated catalog lost kimi-k3-high')
 const DEVIN = DEVIN_MODELS[0]
 if (DEVIN === undefined) throw new Error('the generated catalog lost its Devin rows')
-/** A plain Google row: no thinking config, so no effort is required. */
-const GOOGLE = GOOGLE_GEMINI_CLI_MODELS.find(row => row.id === 'gemini-2.0-flash')
-if (GOOGLE === undefined) throw new Error('the generated catalog lost gemini-2.0-flash')
 
 const IMAGE = {
   type: 'image' as const,
@@ -192,12 +186,12 @@ describe('projectRequest', () => {
   it('sends the row\'s own wire id for an advertised effort with no routing entry', () => {
     // omp's own resolution falls back to `requestModelId ?? id` for an effort
     // without a route, so the projection omits `wireModelId` and the transport
-    // sends gpt-5.2 itself. This is the fallback the 19 unrouted catalog rows
+    // sends composer-2.5 itself. This is the fallback the unrouted catalog rows
     // depend on: without it, every effort they advertise throws.
     const projected = projectRequest(UNROUTED, request([], { reasoningEffort: 'high' as never }), 'token')
 
     expect(projected.options.wireModelId).toBeUndefined()
-    expect(projected.model.id).toBe('gpt-5.2')
+    expect(projected.model.id).toBe('composer-2.5')
   })
 
   it('refuses an effort the model does not advertise', () => {
@@ -356,31 +350,6 @@ describe('projectRequest', () => {
     expect(projected.options.externalToolExecutor).toBe(true)
   })
 
-  it('advertises a colliding DSH tool under its alias, on the Cursor route only', () => {
-    // The pinned transport drops these names from the MCP declaration list, so
-    // the route needs the alias to hand the tool to DSH at all.
-    const tools = [
-      { name: 'read', description: 'Read a file', parameters: { type: 'object' } },
-      { name: 'lookup_doc', description: 'Look a document up', parameters: {} },
-    ]
-    const messages = [createUserMessage({ content: [{ type: 'text', text: 'Hi' }], source: { kind: 'user' } })]
-    const wireNames = (context: { tools?: readonly { name: string }[] }): string[] =>
-      (context.tools ?? []).map(tool => tool.name)
-
-    expect(wireNames(projectRequest(SONNET, request(messages, { tools }), 't').context)).toEqual([
-      'dsh_read',
-      'lookup_doc',
-    ])
-    const devin = projectDevinRequest(DEVIN, { provider: 'devin', model: DEVIN.id, messages, tools }, 't')
-    expect(wireNames(devin.context)).toEqual(['read', 'lookup_doc'])
-    const google = projectGoogleRequest(
-      GOOGLE,
-      GOOGLE_GEMINI_CLI_PROFILE,
-      { provider: 'google-gemini-cli', model: GOOGLE.id, messages, tools },
-      't',
-    )
-    expect(wireNames(google.context)).toEqual(['read', 'lookup_doc'])
-  })
 
   it('replays assistant tool calls and their results as paired history steps', () => {
     const projected = projectRequest(

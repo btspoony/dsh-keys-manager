@@ -1,8 +1,8 @@
 /**
  * Generated Devin model table — do not edit by hand.
  *
- * Source: `@oh-my-pi/pi-catalog@18.20.3` `src/models.json` key `devin`
- * (1 rows, sha256:d183025c204d185d1a002fccfc2bd7afd39407c3b96062fa373e56947e1ccdaf). Regenerate with `pnpm -C packages/llm-omp run generate:catalog`.
+ * Source: `@oh-my-pi/pi-catalog@19.4.2` `src/models.json` key `devin`
+ * (1 rows, sha256:57b1026bd01d473d4c09aa5f3c715949aa8298e31db9caebc21d285597ed3f28). Regenerate with `pnpm -C packages/llm-omp run generate:catalog`.
  *
  * The drift gate in `tests/build-devin.test.ts` pins the same package version
  * and source hash, so an omp bump fails there before this table can describe
@@ -18,10 +18,10 @@ import type { DevinModelRow } from '../omp.js'
 /** Provenance of {@link DEVIN_MODELS}. */
 export const DEVIN_CATALOG_SOURCE = {
   package: '@oh-my-pi/pi-catalog',
-  version: '18.20.3',
+  version: '19.4.2',
   file: 'src/models.json',
   key: 'devin',
-  sourceHash: 'sha256:d183025c204d185d1a002fccfc2bd7afd39407c3b96062fa373e56947e1ccdaf',
+  sourceHash: 'sha256:57b1026bd01d473d4c09aa5f3c715949aa8298e31db9caebc21d285597ed3f28',
   rowCount: 1,
 } as const
 
