@@ -66,9 +66,9 @@
     "@deepseek-ai/dsh-error": "^0.2.2-rc.5",
     "@deepseek-ai/dsh-llm": "^0.2.2-rc.5",
     "@deepseek-ai/schemastery": "~3.19.0",
-    "@oh-my-pi/pi-ai": "19.4.2",
-    "@oh-my-pi/pi-catalog": "19.4.2",
-    "@oh-my-pi/pi-utils": "19.4.2",
+    "@oh-my-pi/pi-ai": "19.4.4",
+    "@oh-my-pi/pi-catalog": "19.4.4",
+    "@oh-my-pi/pi-utils": "19.4.4",
     "esbuild": "^0.28.2"
   }
 }

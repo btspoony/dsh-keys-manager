@@ -1,8 +1,8 @@
 /**
  * Generated GitLab Duo proxy model table — do not edit by hand.
  *
- * Source: `@oh-my-pi/pi-catalog@19.4.2` `src/models.json` key
- * `gitlab-duo` (16 rows, sha256:57b1026bd01d473d4c09aa5f3c715949aa8298e31db9caebc21d285597ed3f28), plus the alias → upstream id
+ * Source: `@oh-my-pi/pi-catalog@19.4.4` `src/models.json` key
+ * `gitlab-duo` (16 rows, sha256:90c28b35fb700e9c30f2eeb05a17924919d086074104f95fdc30dfa20f90e994), plus the alias → upstream id
  * table parsed from `src/provider-models/special.ts` and the wire per row from
  * `src/compat/rules.json` `behavior.apiRoutes`. Regenerate with
  * `pnpm -C packages/llm-omp run generate:catalog`.
@@ -23,10 +23,10 @@ import type { GitLabDuoModelRow } from '../omp.js'
 /** Provenance of {@link GITLAB_DUO_MODELS}. */
 export const GITLAB_DUO_CATALOG_SOURCE = {
   package: '@oh-my-pi/pi-catalog',
-  version: '19.4.2',
+  version: '19.4.4',
   file: 'src/models.json',
   key: 'gitlab-duo',
-  sourceHash: 'sha256:57b1026bd01d473d4c09aa5f3c715949aa8298e31db9caebc21d285597ed3f28',
+  sourceHash: 'sha256:90c28b35fb700e9c30f2eeb05a17924919d086074104f95fdc30dfa20f90e994',
   rowCount: 16,
 } as const
 
@@ -80,6 +80,7 @@ export const GITLAB_DUO_MODELS: readonly GitLabDuoModelRow[] = [
       "supportsSamplingParams": true,
       "supportsServerCompaction": false,
       "supportsThinkingBindingControls": false,
+      "supportsThinkingDisplayUpdates": false,
       "supportsTurnScopedSystem": false
     },
     "maxTokens": 64000
@@ -132,6 +133,7 @@ export const GITLAB_DUO_MODELS: readonly GitLabDuoModelRow[] = [
       "supportsSamplingParams": true,
       "supportsServerCompaction": false,
       "supportsThinkingBindingControls": false,
+      "supportsThinkingDisplayUpdates": false,
       "supportsTurnScopedSystem": false
     },
     "maxTokens": 64000
@@ -184,6 +186,7 @@ export const GITLAB_DUO_MODELS: readonly GitLabDuoModelRow[] = [
       "supportsSamplingParams": true,
       "supportsServerCompaction": false,
       "supportsThinkingBindingControls": false,
+      "supportsThinkingDisplayUpdates": false,
       "supportsTurnScopedSystem": false
     },
     "maxTokens": 64000
@@ -667,6 +670,7 @@ export const GITLAB_DUO_MODELS: readonly GitLabDuoModelRow[] = [
       "supportsSamplingParams": true,
       "supportsServerCompaction": false,
       "supportsThinkingBindingControls": false,
+      "supportsThinkingDisplayUpdates": false,
       "supportsTurnScopedSystem": false
     },
     "maxTokens": 64000
@@ -719,6 +723,7 @@ export const GITLAB_DUO_MODELS: readonly GitLabDuoModelRow[] = [
       "supportsSamplingParams": true,
       "supportsServerCompaction": false,
       "supportsThinkingBindingControls": false,
+      "supportsThinkingDisplayUpdates": false,
       "supportsTurnScopedSystem": false
     },
     "maxTokens": 64000
@@ -771,6 +776,7 @@ export const GITLAB_DUO_MODELS: readonly GitLabDuoModelRow[] = [
       "supportsSamplingParams": true,
       "supportsServerCompaction": false,
       "supportsThinkingBindingControls": false,
+      "supportsThinkingDisplayUpdates": false,
       "supportsTurnScopedSystem": false
     },
     "maxTokens": 128000
@@ -823,6 +829,7 @@ export const GITLAB_DUO_MODELS: readonly GitLabDuoModelRow[] = [
       "supportsSamplingParams": true,
       "supportsServerCompaction": false,
       "supportsThinkingBindingControls": false,
+      "supportsThinkingDisplayUpdates": false,
       "supportsTurnScopedSystem": false
     },
     "maxTokens": 64000
@@ -875,6 +882,7 @@ export const GITLAB_DUO_MODELS: readonly GitLabDuoModelRow[] = [
       "supportsSamplingParams": true,
       "supportsServerCompaction": false,
       "supportsThinkingBindingControls": false,
+      "supportsThinkingDisplayUpdates": false,
       "supportsTurnScopedSystem": false
     },
     "maxTokens": 128000
