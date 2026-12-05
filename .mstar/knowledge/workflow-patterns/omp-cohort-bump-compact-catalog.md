@@ -5,7 +5,7 @@ problem_type: workflow_issue
 category: workflow-patterns
 severity: medium
 plan_id: omp-pin-18-18-8-reasoning-efforts
-tags: [oh-my-pi, pi-catalog, compact-catalog, pin-bump, patch-port, drift-gates]
+tags: [oh-my-pi, pi-catalog, compact-catalog, pin-bump, drift-gates]
 ---
 
 # Bumping the @oh-my-pi cohort when the catalog format changes
@@ -39,11 +39,12 @@ generators or the identity drift gates stop building.
 - **New module-scope runtime requirements** needed shim substitutions in the bundle: a `ws` stand-in
   (the responses client falls back to SSE, which is what these routes did anyway) and a well-formed
   empty catalog stand-in (the catalog module now validates the encoded shape at import).
-- **Wire identities moved silently**: Cursor's profile read became a Connect RPC
-  (`aiserver.v1.DashboardService/GetMe` comparing the token's full `sub` to `authId`), Antigravity's
+- **Wire identities moved silently** at 18.18.8. Cursor's profile read became a Connect RPC
+  (`aiserver.v1.DashboardService/GetMe` comparing the token's full `sub` to `authId`); that route
+  has since been retired and has no drift gate. The identities that still ship moved too: Antigravity's
   `cl` and build version, Devin's `ideVersion`, Factory's CLI user agent and its dropped
   `x-stainless-*` telemetry, Devin's 1 KiB compression floor, Antigravity's first-turn step numbering.
-  Each drift gate needs the new value **and** the pin's `path:line`.
+  Each drift gate that still ships needs the new value **and** the pin's `path:line`.
 - **Vocabulary**: an external-handoff turn now ends `done.reason: "toolUse"` instead of `"stop"`; check the
   consumer mapping (`projection.ts` `doneFinish`) before treating it as a behaviour change.
 
