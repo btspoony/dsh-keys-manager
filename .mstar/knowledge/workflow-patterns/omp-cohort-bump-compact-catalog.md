@@ -41,10 +41,12 @@ generators or the identity drift gates stop building.
   empty catalog stand-in (the catalog module now validates the encoded shape at import).
 - **Wire identities moved silently** at 18.18.8. Cursor's profile read became a Connect RPC
   (`aiserver.v1.DashboardService/GetMe` comparing the token's full `sub` to `authId`); that route
-  has since been retired and has no drift gate. The identities that still ship moved too: Antigravity's
-  `cl` and build version, Devin's `ideVersion`, Factory's CLI user agent and its dropped
-  `x-stainless-*` telemetry, Devin's 1 KiB compression floor, Antigravity's first-turn step numbering.
-  Each drift gate that still ships needs the new value **and** the pin's `path:line`.
+  has since been retired and has no drift gate. The direct Cloud Code Assist Antigravity identities
+  (`cl`, build version, first-turn step numbering) went with that route; `antigravity-cli` is the
+  ACP path and its gate is the catalog, not those literals. The identities that still ship moved
+  too: Devin's `ideVersion` and its compression floor, and Factory's CLI user agent with its dropped
+  `x-stainless-*` telemetry. Each drift gate that still ships needs the new value **and** the pin's
+  `path:line`.
 - **Vocabulary**: an external-handoff turn now ends `done.reason: "toolUse"` instead of `"stop"`; check the
   consumer mapping (`projection.ts` `doneFinish`) before treating it as a behaviour change.
 
