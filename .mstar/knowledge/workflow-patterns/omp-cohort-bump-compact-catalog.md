@@ -16,16 +16,15 @@ generators or the identity drift gates stop building.
 ## Procedure
 
 1. Move the whole cohort (they are version-locked): the three direct `devDependencies` in both
-   manifests, every `@oh-my-pi/*` entry in `pnpm-workspace.yaml` `minimumReleaseAgeExclude`, and the
-   `patchedDependencies` key. `pnpm install --no-frozen-lockfile`.
-2. Re-generate the patch with `pnpm patch` + `pnpm patch-commit`; never hand-edit it. Prove fidelity by
-   comparing the added/removed line sequence against the previous patch — hunk headers and context lines
-   may move, the semantics may not.
-3. Rebuild the bundles so `scripts/omp-manifest.json` (and the root OAuth manifest) carry the new version
+   manifests and every `@oh-my-pi/*` entry in `pnpm-workspace.yaml` `minimumReleaseAgeExclude`.
+   There is no `patchedDependencies` entry. The Cursor exec-frame handoff patch was removed with
+   the retired `cursor` route and must not be reintroduced on a pin bump.
+   `pnpm install --no-frozen-lockfile`.
+2. Rebuild the bundles so `scripts/omp-manifest.json` (and the root OAuth manifest) carry the new version
    and fresh hashes. Build failures, not typecheck, are the real compatibility gate.
-4. Regenerate every committed table from the new pin, recalibrate literal measurements to the measured
+3. Regenerate every committed table from the new pin, recalibrate literal measurements to the measured
    value (never widen a ceiling), and re-point every wire-identity copy at what the pin now sends.
-5. Run root and transport `typecheck`/`build`/`test`.
+4. Run root and transport `typecheck`/`build`/`test`.
 
 ## What 18.18.8 changed under us (2026-11-11)
 

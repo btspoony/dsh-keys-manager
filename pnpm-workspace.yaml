@@ -31,4 +31,3 @@ minimumReleaseAgeExclude:
   - '@oh-my-pi/pi-natives@19.4.4'
   - '@oh-my-pi/pi-utils@19.4.4'
   - '@oh-my-pi/pi-wire@19.4.4'
-patchedDependencies: { '@oh-my-pi/pi-ai@19.4.4': patches/@oh-my-pi__pi-ai@19.4.4.patch }

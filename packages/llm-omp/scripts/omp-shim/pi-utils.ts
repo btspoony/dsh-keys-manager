@@ -73,7 +73,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-/** omp's per-agent state directory; unused by the cursor transport paths we build. */
+/** omp's per-agent state directory; unused by the transport paths this package builds. */
 export function getAgentDir(): string {
   return process.env.OMP_AGENT_DIR ?? process.cwd()
 }
