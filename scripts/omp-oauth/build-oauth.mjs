@@ -8,7 +8,7 @@
  * `@oh-my-pi/*`; `src/oauth/adapter.ts` loads the artifact lazily by URL,
  * inside a sign-in attempt.
  *
- * The contracts mirror the Cursor transport bundle
+ * The contracts mirror the omp transport bundle
  * (`packages/llm-omp/scripts/build-omp.mjs`), copied rather than imported so
  * the two packages stay independent:
  *

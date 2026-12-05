@@ -4,7 +4,7 @@
  * The flow copies the pinned rule: PKCE S256, the `api` scope, GitLab's VS Code
  * OAuth client and a **manual-only** `vscode://` callback (no listener, the human
  * pastes the URL), with the `expires_in`/`created_at` arithmetic and the 5-minute
- * skew. The resolver is Cursor-shaped, and its one route-specific obligation is
+ * skew. Its one route-specific obligation is
  * that a refresh **echoes the `vscode` redirect** — the rule's `refresh` params
  * declare it, and GitLab rejects a refresh without it.
  *

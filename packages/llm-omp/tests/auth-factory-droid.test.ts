@@ -5,7 +5,7 @@
  * with the rule's cadence (`interval` default 5 s, floor 1 s, `slow_down` +5 s,
  * `expires_in` deadline), the rule's error classification, the `jwt` expiry with a
  * one-day fallback, and the `factory-droid-region` whoami after the exchange. The
- * resolver is Cursor-shaped: read-only on the fresh path, one CAS refresh under
+ * resolver is read-only on the fresh path, one CAS refresh under
  * the store's lock, and a post-refresh whoami whose failure is non-fatal.
  *
  * Every network call is a stubbed `fetch` and every sleep is a stub, so the

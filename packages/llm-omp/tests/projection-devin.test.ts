@@ -124,7 +124,7 @@ describe('projectDevinRequest', () => {
   })
 
   it('forwards maxTokens, temperature and stop as the wire fields it has', () => {
-    // Unlike Cursor, the Cascade request carries all three; `purpose` stays
+    // The Cascade request carries all three; `purpose` stays
     // advisory because the wire has no field for it.
     const projected = projectDevinRequest(
       SWE,

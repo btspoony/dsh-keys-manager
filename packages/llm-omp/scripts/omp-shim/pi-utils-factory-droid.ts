@@ -3,7 +3,7 @@
  * on top of {@link module:dsh-llm-omp-transports/omp-shim/pi-utils}.
  *
  * The provider multiplexes four wires, so it reaches more of the utility package
- * than the cursor/devin/google graphs: the SSE framers (`readSseJson`,
+ * than the devin graph: the SSE framers (`readSseJson`,
  * `readSseEvents`, `readSseJsonOrText` for its native Gemini wire), bounded
  * retries (`fetchWithRetry`), the extra-CA TLS wrappers, image metadata for the
  * vision guard, streaming JSON, app/install identity and the slugifier. Every
