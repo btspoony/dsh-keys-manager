@@ -1,14 +1,14 @@
 {
-  "ompVersion": "19.4.2",
-  "piCatalogVersion": "19.4.2",
-  "piUtilsVersion": "19.4.2",
+  "ompVersion": "19.4.4",
+  "piCatalogVersion": "19.4.4",
+  "piUtilsVersion": "19.4.4",
   "esbuildVersion": "0.28.2",
   "entries": {
     "devin": {
       "entry": "lib/omp/devin.mjs",
       "metafile": "lib/omp/devin.metafile.json",
       "moduleCount": 149,
-      "bytes": 1514484,
+      "bytes": 1518144,
       "piUtilsShim": "scripts/omp-shim/pi-utils.ts",
       "shimImports": {
         "pi-utils": [
@@ -47,8 +47,8 @@
     "factory-droid": {
       "entry": "lib/omp/factory-droid.mjs",
       "metafile": "lib/omp/factory-droid.metafile.json",
-      "moduleCount": 244,
-      "bytes": 2283378,
+      "moduleCount": 247,
+      "bytes": 2310066,
       "piUtilsShim": "scripts/omp-shim/pi-utils-factory-droid.ts",
       "shimImports": {
         "pi-utils": [
@@ -101,8 +101,8 @@
     "gitlab-duo": {
       "entry": "lib/omp/gitlab-duo.mjs",
       "metafile": "lib/omp/gitlab-duo.metafile.json",
-      "moduleCount": 280,
-      "bytes": 2924101,
+      "moduleCount": 283,
+      "bytes": 2951158,
       "piUtilsShim": "scripts/omp-shim/pi-utils-gitlab-duo.ts",
       "shimImports": {
         "pi-utils": [
@@ -160,7 +160,7 @@
       "entry": "lib/omp/gitlab-duo-agent.mjs",
       "metafile": "lib/omp/gitlab-duo-agent.metafile.json",
       "moduleCount": 136,
-      "bytes": 1194841,
+      "bytes": 1198382,
       "piUtilsShim": "scripts/omp-shim/pi-utils.ts",
       "shimImports": {
         "pi-utils": [
@@ -198,7 +198,7 @@
       "entry": "lib/omp/antigravity-cli.mjs",
       "metafile": "lib/omp/antigravity-cli.metafile.json",
       "moduleCount": 113,
-      "bytes": 1258249,
+      "bytes": 1261798,
       "piUtilsShim": "scripts/omp-shim/pi-utils-antigravity.ts",
       "bunGlobalShim": "scripts/omp-shim/bun-global-antigravity.ts",
       "bunModulesShim": "scripts/omp-shim/bun-modules-antigravity.ts",
@@ -242,7 +242,7 @@
       "entry": "lib/omp/antigravity-login.mjs",
       "metafile": "lib/omp/antigravity-login.metafile.json",
       "moduleCount": 80,
-      "bytes": 1006358,
+      "bytes": 1009850,
       "piUtilsShim": "scripts/omp-shim/pi-utils-antigravity.ts",
       "bunGlobalShim": "scripts/omp-shim/bun-global-antigravity.ts",
       "bunModulesShim": "scripts/omp-shim/bun-modules-antigravity.ts",
@@ -324,7 +324,7 @@
     ]
   },
   "sourceHashes": {
-    "@oh-my-pi/pi-catalog/src/models.json": "sha256:57b1026bd01d473d4c09aa5f3c715949aa8298e31db9caebc21d285597ed3f28",
+    "@oh-my-pi/pi-catalog/src/models.json": "sha256:90c28b35fb700e9c30f2eeb05a17924919d086074104f95fdc30dfa20f90e994",
     "@oh-my-pi/pi-utils/src/json-lexer.ts": "sha256:c3ccb7932cd36a39db5c6a2f0cd331c8f91dddb56e621aa29b1f61b4c35757ef",
     "@oh-my-pi/pi-utils/src/json-parse.ts": "sha256:9a5dc5dd2a180fae6066ada73bde5cf3652c1853cf249ca862d60a6631538893",
     "@oh-my-pi/pi-ai/src/providers/devin.ts": "sha256:8a7b8e87a8037e9232c7b14ec271bdac791618c6d37e7d5aabf8c39d2a55eab7",
@@ -340,9 +340,9 @@
     "@oh-my-pi/pi-ai/src/providers/factory-droid/gemini.ts": "sha256:e0b7c0caa423ae80f8ec02ae26f496369efa06e327b4d4ddc2c763b9e27e37e3",
     "@oh-my-pi/pi-ai/src/providers/factory-droid/droid-identity.md": "sha256:389b9faa6de5eb3dc9b288f349af41346f44ec60122504578cbe226f55803aff",
     "@oh-my-pi/pi-ai/src/providers/register-builtins.ts": "sha256:4c711db68a0f0f960a9734fabe5b792548b57490d4d95c7ef7ea496f5022be4b",
-    "@oh-my-pi/pi-ai/src/stream.ts": "sha256:c4ed984b39c06fed37058778bf2b60b78544fed6d3c2ab89fcccd356eaf06ff0",
+    "@oh-my-pi/pi-ai/src/stream.ts": "sha256:edec2fd35c15e3511f5cab8f0114895389d1015d137f9e38b1d9e49b913bee5d",
     "@oh-my-pi/pi-ai/src/env-api-key.ts": "sha256:fca4963934d4a766a6a0b765029cc0ddef83edc25e3c80b7bd6f514220a1f000",
-    "@oh-my-pi/pi-ai/src/providers/anthropic.ts": "sha256:c9423632349a68fc3bb01e35efb3983cd9d0e124d9ec0b8e1741b48a3eccec3a",
+    "@oh-my-pi/pi-ai/src/providers/anthropic.ts": "sha256:c759e317208ae068e604daaa21eb9aadc3b5a23cc0c4d8b00355fb44dfce6331",
     "@oh-my-pi/pi-ai/src/providers/openai-completions.ts": "sha256:76fb234c130587a26879050e4cbe38400cc654677424c8e6bf68112dba5a9430",
     "@oh-my-pi/pi-ai/src/providers/openai-responses.ts": "sha256:01a19c9a7da757a4d8ce3461ca4087efc1dedacfd76dc38e1a519dbe4c59f989",
     "@oh-my-pi/pi-ai/src/providers/responses-websocket-connection.ts": "sha256:9c02fe5195440a4eb9f9faa843af0ad2569fe98de3fdfb6e1106efe1d64fc3b7",
@@ -350,7 +350,7 @@
     "@oh-my-pi/pi-ai/src/utils/deterministic-id.ts": "sha256:7704483833ecc515355ab5ea064042aff9228860bc97aa55e5a822f7708833b7",
     "@oh-my-pi/pi-catalog/src/wire/factory-droid.ts": "sha256:2786887a5a8295c2eb683fb58b9b2b66381060a050d744838afd6335cda749cd",
     "@oh-my-pi/pi-catalog/src/compat/factory-droid.ts": "sha256:d7f606fd55014548ddfdecc433daf72e0769d9a9eaa27caaa08f2b5e48c5869f",
-    "@oh-my-pi/pi-catalog/src/compat/rules.json": "sha256:166254df191d1b1f91111a9a2466c5469d2d12f440af5ea682cc7c9b3f630f24",
+    "@oh-my-pi/pi-catalog/src/compat/rules.json": "sha256:a911aabec1111b227323496c1acd24d257a775aeb524a433a6a839a8cb2c2b57",
     "@oh-my-pi/pi-catalog/src/compat/rules/auth/factory-droid.kdl": "sha256:da78b2ffafc1233de69829a1d20a6b3d82e3dbcbe4f3a774b2d2472151242988",
     "@oh-my-pi/pi-ai/src/providers/gitlab-duo-workflow.ts": "sha256:8bf09e097519d5c9a6b9a52304aeb0d36a0f9b971172c229a6bb5345eb9bfa2b",
     "@oh-my-pi/pi-ai/src/providers/gitlab-duo-workflow-chatml-note.md": "sha256:a7515461d078aefde75918f34dc4088f1b7100e4b4c25182d154186800adeafd",
