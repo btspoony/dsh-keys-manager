@@ -1280,8 +1280,13 @@ describe('transport account store', () => {
 type FlatNode = { type: unknown; props: Record<string, unknown> | null; text: string; path: string }
 
 const reactInternals = (React as unknown as {
-  __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: { ReactCurrentDispatcher: { current: unknown } }
-}).__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED
+  __CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE: { H: unknown }
+}).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE
+
+const ReactCurrentDispatcher = {
+  get current(): unknown { return reactInternals.H },
+  set current(value: unknown) { reactInternals.H = value },
+}
 
 function depsEqual(a: unknown[] | undefined, b: unknown[] | undefined): boolean {
   if (a === undefined || b === undefined || a.length !== b.length) return false
@@ -1337,15 +1342,15 @@ function mountView(component: (props: Record<string, unknown>) => React.ReactEle
         pool.set(chainKey, chain)
       }
       const previousChain = currentChain
-      const previousDispatcher = reactInternals.ReactCurrentDispatcher.current
+      const previousDispatcher = ReactCurrentDispatcher.current
       currentChain = chain
-      reactInternals.ReactCurrentDispatcher.current = dispatcher
+      ReactCurrentDispatcher.current = dispatcher
       let output: unknown
       try {
         chain.cursor = 0
         output = (element.type as (props: Record<string, unknown>) => unknown)(element.props ?? {})
       } finally {
-        reactInternals.ReactCurrentDispatcher.current = previousDispatcher
+        ReactCurrentDispatcher.current = previousDispatcher
         currentChain = previousChain
       }
       return renderElement(output, chainKey)

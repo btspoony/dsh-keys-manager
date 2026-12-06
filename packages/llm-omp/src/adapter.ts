@@ -16,7 +16,8 @@
  *
  * @module dsh-llm-omp-transports/adapter
  */
-import { LlmAdapter, LlmError, ReasoningEffortId, assertUsableApiKey } from '@deepseek-ai/dsh-llm'
+import { LlmAdapter, LlmError, ReasoningEffortId, INVALID_CREDENTIAL_CODE } from '@deepseek-ai/dsh-llm'
+import { normalizeApiKey } from '@deepseek-ai/dsh-credentials'
 import type {
   GenerateOptions,
   LlmModelInfo,
@@ -81,6 +82,15 @@ export const GITLAB_DUO_AGENT_ROUTE = 'gitlab-duo-agent'
 export const UNKNOWN_MODEL = 'UNKNOWN_MODEL'
 /** Machine code for a provider route this adapter does not serve. */
 export const UNKNOWN_PROVIDER = 'UNKNOWN_PROVIDER'
+
+function assertUsableApiKey(raw: string, pkg: string, ref: string): string {
+  const checked = normalizeApiKey(raw)
+  if (checked.ok) return checked.value
+  throw new LlmError(checked.reason === 'empty'
+    ? `${pkg}: the API key resolved from ${ref} is blank; set ${ref} to the raw key (the web Models page writes it) or export it in the launching environment`
+    : `${pkg}: the API key resolved from ${ref} contains characters no HTTP header can carry; set ${ref} to the raw key alone (the web Models page writes it)`,
+    INVALID_CREDENTIAL_CODE)
+}
 
 /**
  * Input modalities every advertised row carries.
