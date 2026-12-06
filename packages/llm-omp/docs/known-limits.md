@@ -128,7 +128,7 @@ repository root docs.
 ## Model coverage
 
 - Models come from the generated catalogs of the pinned
-  `@oh-my-pi/pi-catalog@19.4.4` slices; a model the pin adds later is unknown
+  `@oh-my-pi/pi-catalog@19.4.5` slices; a model the pin adds later is unknown
   (`UNKNOWN_MODEL`) until the pin and the generated tables are refreshed.
 - **Image input is advertised as text-only.** Image and file blocks are
   refused with `CONTENT_UNSUPPORTED` rather than dropped; forwarding is future
@@ -174,7 +174,7 @@ repository root docs.
 
 - The published artifact depends on **no** `@oh-my-pi/*` package and loads
   under Node (`^22.19 || >=24`) with Node builtins only. `@oh-my-pi/pi-ai`,
-  `@oh-my-pi/pi-catalog` and `@oh-my-pi/pi-utils` remain pinned at `19.4.4` and
+  `@oh-my-pi/pi-catalog` and `@oh-my-pi/pi-utils` remain pinned at `19.4.5` and
   are build-time dependencies.
 - The build output is drift-gated by `scripts/omp-manifest.json`,
   `tests/build.test.ts` and a CI manifest diff. A pin bump without a rebuild,

@@ -1,14 +1,14 @@
 {
-  "ompVersion": "19.4.4",
-  "piCatalogVersion": "19.4.4",
-  "piUtilsVersion": "19.4.4",
+  "ompVersion": "19.4.5",
+  "piCatalogVersion": "19.4.5",
+  "piUtilsVersion": "19.4.5",
   "esbuildVersion": "0.28.2",
   "entries": {
     "devin": {
       "entry": "lib/omp/devin.mjs",
       "metafile": "lib/omp/devin.metafile.json",
       "moduleCount": 149,
-      "bytes": 1518144,
+      "bytes": 1521746,
       "piUtilsShim": "scripts/omp-shim/pi-utils.ts",
       "shimImports": {
         "pi-utils": [
@@ -48,7 +48,7 @@
       "entry": "lib/omp/factory-droid.mjs",
       "metafile": "lib/omp/factory-droid.metafile.json",
       "moduleCount": 247,
-      "bytes": 2310066,
+      "bytes": 2314373,
       "piUtilsShim": "scripts/omp-shim/pi-utils-factory-droid.ts",
       "shimImports": {
         "pi-utils": [
@@ -102,7 +102,7 @@
       "entry": "lib/omp/gitlab-duo.mjs",
       "metafile": "lib/omp/gitlab-duo.metafile.json",
       "moduleCount": 283,
-      "bytes": 2951158,
+      "bytes": 2955533,
       "piUtilsShim": "scripts/omp-shim/pi-utils-gitlab-duo.ts",
       "shimImports": {
         "pi-utils": [
@@ -160,7 +160,7 @@
       "entry": "lib/omp/gitlab-duo-agent.mjs",
       "metafile": "lib/omp/gitlab-duo-agent.metafile.json",
       "moduleCount": 136,
-      "bytes": 1198382,
+      "bytes": 1201984,
       "piUtilsShim": "scripts/omp-shim/pi-utils.ts",
       "shimImports": {
         "pi-utils": [
@@ -198,7 +198,7 @@
       "entry": "lib/omp/antigravity-cli.mjs",
       "metafile": "lib/omp/antigravity-cli.metafile.json",
       "moduleCount": 113,
-      "bytes": 1261798,
+      "bytes": 1265400,
       "piUtilsShim": "scripts/omp-shim/pi-utils-antigravity.ts",
       "bunGlobalShim": "scripts/omp-shim/bun-global-antigravity.ts",
       "bunModulesShim": "scripts/omp-shim/bun-modules-antigravity.ts",
@@ -242,7 +242,7 @@
       "entry": "lib/omp/antigravity-login.mjs",
       "metafile": "lib/omp/antigravity-login.metafile.json",
       "moduleCount": 80,
-      "bytes": 1009850,
+      "bytes": 1013452,
       "piUtilsShim": "scripts/omp-shim/pi-utils-antigravity.ts",
       "bunGlobalShim": "scripts/omp-shim/bun-global-antigravity.ts",
       "bunModulesShim": "scripts/omp-shim/bun-modules-antigravity.ts",
@@ -350,7 +350,7 @@
     "@oh-my-pi/pi-ai/src/utils/deterministic-id.ts": "sha256:7704483833ecc515355ab5ea064042aff9228860bc97aa55e5a822f7708833b7",
     "@oh-my-pi/pi-catalog/src/wire/factory-droid.ts": "sha256:2786887a5a8295c2eb683fb58b9b2b66381060a050d744838afd6335cda749cd",
     "@oh-my-pi/pi-catalog/src/compat/factory-droid.ts": "sha256:d7f606fd55014548ddfdecc433daf72e0769d9a9eaa27caaa08f2b5e48c5869f",
-    "@oh-my-pi/pi-catalog/src/compat/rules.json": "sha256:a911aabec1111b227323496c1acd24d257a775aeb524a433a6a839a8cb2c2b57",
+    "@oh-my-pi/pi-catalog/src/compat/rules.json": "sha256:43e5eafe80b1e37ee4b7dcdb77930b0c1299b2338554bd129f61313db554b1a8",
     "@oh-my-pi/pi-catalog/src/compat/rules/auth/factory-droid.kdl": "sha256:da78b2ffafc1233de69829a1d20a6b3d82e3dbcbe4f3a774b2d2472151242988",
     "@oh-my-pi/pi-ai/src/providers/gitlab-duo-workflow.ts": "sha256:8bf09e097519d5c9a6b9a52304aeb0d36a0f9b971172c229a6bb5345eb9bfa2b",
     "@oh-my-pi/pi-ai/src/providers/gitlab-duo-workflow-chatml-note.md": "sha256:a7515461d078aefde75918f34dc4088f1b7100e4b4c25182d154186800adeafd",
