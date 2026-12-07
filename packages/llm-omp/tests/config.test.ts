@@ -148,7 +148,7 @@ describe('catalog projections', () => {
     expect(models.map(row => row.id)).toEqual(FACTORY_DROID_MODELS.map(row => row.id))
     expect(Object.keys(models[0]!)).toEqual(['id', 'name'])
     // The rows do not come from `models.json`; the seed is the KDL registry.
-    // 19.4.5's `rules.json` seed carries 84 rows (18.18.8: 77).
+    // 19.4.7's `rules.json` seed carries 84 rows (18.18.8: 77).
     expect(FACTORY_DROID_MODELS).toHaveLength(84)
   })
 

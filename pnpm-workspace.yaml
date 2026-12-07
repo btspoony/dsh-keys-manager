@@ -13,21 +13,21 @@ nodeLinker: hoisted
 allowBuilds:
   esbuild: true
 # Required, not machine-local: pnpm's release-age policy rejects the exact
-# @oh-my-pi 19.4.5 pins while they are still fresh, and these are the pins the
+# @oh-my-pi 19.4.7 pins while they are still fresh, and these are the pins the
 # omp transport is built against. Remove only by bumping to ages that pass.
 # Exact versions only; the @deepseek-ai/* DSH cohort needs no rows while it
 # resolves under the configured policy, so re-add them only if a later bump
 # trips it again.
 minimumReleaseAgeExclude:
-  - '@oh-my-pi/omptype@19.4.5'
-  - '@oh-my-pi/pi-ai@19.4.5'
-  - '@oh-my-pi/pi-catalog@19.4.5'
-  - '@oh-my-pi/pi-natives-darwin-arm64@19.4.5'
-  - '@oh-my-pi/pi-natives-darwin-x64@19.4.5'
-  - '@oh-my-pi/pi-natives-linux-arm64@19.4.5'
-  - '@oh-my-pi/pi-natives-linux-x64@19.4.5'
-  - '@oh-my-pi/pi-natives-win32-arm64@19.4.5'
-  - '@oh-my-pi/pi-natives-win32-x64@19.4.5'
-  - '@oh-my-pi/pi-natives@19.4.5'
-  - '@oh-my-pi/pi-utils@19.4.5'
-  - '@oh-my-pi/pi-wire@19.4.5'
+  - '@oh-my-pi/omptype@19.4.7'
+  - '@oh-my-pi/pi-ai@19.4.7'
+  - '@oh-my-pi/pi-catalog@19.4.7'
+  - '@oh-my-pi/pi-natives-darwin-arm64@19.4.7'
+  - '@oh-my-pi/pi-natives-darwin-x64@19.4.7'
+  - '@oh-my-pi/pi-natives-linux-arm64@19.4.7'
+  - '@oh-my-pi/pi-natives-linux-x64@19.4.7'
+  - '@oh-my-pi/pi-natives-win32-arm64@19.4.7'
+  - '@oh-my-pi/pi-natives-win32-x64@19.4.7'
+  - '@oh-my-pi/pi-natives@19.4.7'
+  - '@oh-my-pi/pi-utils@19.4.7'
+  - '@oh-my-pi/pi-wire@19.4.7'
