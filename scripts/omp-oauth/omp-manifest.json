@@ -1,7 +1,7 @@
 {
-  "ompVersion": "19.4.7",
-  "piCatalogVersion": "19.4.7",
-  "piUtilsVersion": "19.4.7",
+  "ompVersion": "19.4.8",
+  "piCatalogVersion": "19.4.8",
+  "piUtilsVersion": "19.4.8",
   "esbuildVersion": "0.28.2",
   "entry": "lib/omp-oauth/oauth.mjs",
   "moduleCount": 39,
@@ -112,7 +112,7 @@
     "@oh-my-pi/pi-ai/src/error/oauth.ts": "sha256:17a915bbece5e4c1c23a2263404f90ac4193242d208ec52d8160d6db8eaa33d0",
     "@oh-my-pi/pi-ai/src/error/classes.ts": "sha256:6cb62b4264c454fe4b7a6b405d8a8164d58a1c041090e67485bf7bb8f131db8d",
     "@oh-my-pi/pi-ai/src/utils/retry-after.ts": "sha256:f56188dc8a1f006f7e9041eedf0633b87ef10c147928547fa0dde1d539a2b64d",
-    "@oh-my-pi/pi-catalog/src/compat/rules.json": "sha256:6cddb0d4beb4b95a803c79b8ef61f6279916e11f64f3f7c2c1c7df23778241dd",
+    "@oh-my-pi/pi-catalog/src/compat/rules.json": "sha256:1c0297e6ae5dc42a3c30fdf6887dfe8bb89f8856f6d99eb4aab404bb84f6b209",
     "@oh-my-pi/pi-catalog/src/compat/rules/auth/zai-coding-plan.kdl": "sha256:99dc616e0cca040a3816869633fc9e0a32696d1b5783d67597dcd847780aa18c",
     "@oh-my-pi/pi-catalog/src/compat/rules/auth/kilo.kdl": "sha256:9dc2093dd5df7d31e7e907e81657196821c246a795e7a29151ab89469ab13ebd"
   },
