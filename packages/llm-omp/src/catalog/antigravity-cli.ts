@@ -1,8 +1,8 @@
 /**
  * Generated Antigravity CLI model table — do not edit by hand.
  *
- * Source: `@oh-my-pi/pi-catalog@19.4.7` `src/models.json` key `antigravity-cli`
- * (8 rows, sha256:630ae8ea7a9a5260f0b7676fbbf1f352d50f2f8a728de69977f0000eb90a0267). Regenerate with `pnpm -C packages/llm-omp run generate:catalog`.
+ * Source: `@oh-my-pi/pi-catalog@19.4.8` `src/models.json` key `antigravity-cli`
+ * (8 rows, sha256:39f9fd1a798c84bfe7bd48c23c3bb28f8a7039a8b49973d1fe1f139511eaaca9). Regenerate with `pnpm -C packages/llm-omp run generate:catalog`.
  *
  * The drift gate in `tests/build-antigravity.test.ts` pins the same package version
  * and source hash, so an omp bump fails there before this table can describe
@@ -18,10 +18,10 @@ import type { GoogleModelRow } from '../omp.js'
 /** Provenance of {@link ANTIGRAVITY_CLI_MODELS}. */
 export const ANTIGRAVITY_CLI_CATALOG_SOURCE = {
   package: '@oh-my-pi/pi-catalog',
-  version: '19.4.7',
+  version: '19.4.8',
   file: 'src/models.json',
   key: 'antigravity-cli',
-  sourceHash: 'sha256:630ae8ea7a9a5260f0b7676fbbf1f352d50f2f8a728de69977f0000eb90a0267',
+  sourceHash: 'sha256:39f9fd1a798c84bfe7bd48c23c3bb28f8a7039a8b49973d1fe1f139511eaaca9',
   rowCount: 8,
 } as const
 

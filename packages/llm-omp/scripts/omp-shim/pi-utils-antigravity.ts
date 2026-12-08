@@ -16,5 +16,11 @@ export { stableStringifyJson } from '@oh-my-pi/pi-utils/json'
 export { $which } from '@oh-my-pi/pi-utils/which'
 export { withFileLock } from '@oh-my-pi/pi-utils/file-lock'
 export { getAntigravityCliDir } from '@oh-my-pi/pi-utils/dirs'
+// 19.4.8's Antigravity reconcile imports images/shared, which reads these
+// pi-utils members from the package barrel. The barrel pulls dirs/natives, so
+// re-export the mime helpers from their subpath and reuse the factory-droid
+// USER_AGENT literal (drift-gated to omp/<pin>).
+export { base64ImageDataFailureReason, parseImageMetadata } from '@oh-my-pi/pi-utils/mime'
+export { USER_AGENT } from './pi-utils-factory-droid'
 
 export * from './pi-utils'
