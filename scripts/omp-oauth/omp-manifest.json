@@ -116,6 +116,7 @@
     "@oh-my-pi/pi-ai/src/error/oauth.ts": "sha256:17a915bbece5e4c1c23a2263404f90ac4193242d208ec52d8160d6db8eaa33d0",
     "@oh-my-pi/pi-ai/src/error/classes.ts": "sha256:85e0a4d6c3909db9c87a9588d4539ce76171200f1644532d714d74cffa12e08f",
     "@oh-my-pi/pi-ai/src/utils/retry-after.ts": "sha256:f56188dc8a1f006f7e9041eedf0633b87ef10c147928547fa0dde1d539a2b64d",
+    "@oh-my-pi/pi-utils/src/fetch-retry.ts": "sha256:3937fb6d4dd538b4f7c95052200b0feb797b8bb2cc892fca20d4e4de33393b99",
     "@oh-my-pi/pi-catalog/src/compat/rules.json": "sha256:a84fc0a75332f650f37a74532751dcbb2ea54f6507073f23c42c590e82d14fb2",
     "@oh-my-pi/pi-catalog/src/compat/rules/auth/zai-coding-plan.kdl": "sha256:99dc616e0cca040a3816869633fc9e0a32696d1b5783d67597dcd847780aa18c",
     "@oh-my-pi/pi-catalog/src/compat/rules/auth/kilo.kdl": "sha256:9dc2093dd5df7d31e7e907e81657196821c246a795e7a29151ab89469ab13ebd"

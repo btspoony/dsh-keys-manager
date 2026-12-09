@@ -250,6 +250,7 @@ async function main() {
 
   const piAiRoot = installedPackageRoot('@oh-my-pi/pi-ai')
   const piCatalogRoot = installedPackageRoot('@oh-my-pi/pi-catalog')
+  const piUtilsRoot = installedPackageRoot('@oh-my-pi/pi-utils')
 
   const tracked = {
     '@oh-my-pi/pi-ai/src/registry/oauth/kilo.ts': join(piAiRoot, 'src/registry/oauth/kilo.ts'),
@@ -271,6 +272,9 @@ async function main() {
     '@oh-my-pi/pi-ai/src/error/oauth.ts': join(piAiRoot, 'src/error/oauth.ts'),
     '@oh-my-pi/pi-ai/src/error/classes.ts': join(piAiRoot, 'src/error/classes.ts'),
     '@oh-my-pi/pi-ai/src/utils/retry-after.ts': join(piAiRoot, 'src/utils/retry-after.ts'),
+    // The transient-errno classifier the oauth shim copies: re-exporting
+    // `@oh-my-pi/pi-utils/fetch-retry` resolves back into the shim.
+    '@oh-my-pi/pi-utils/src/fetch-retry.ts': join(piUtilsRoot, 'src/fetch-retry.ts'),
     '@oh-my-pi/pi-catalog/src/compat/rules.json': rulesFilePath(),
     '@oh-my-pi/pi-catalog/src/compat/rules/auth/zai-coding-plan.kdl': join(
       piCatalogRoot,
