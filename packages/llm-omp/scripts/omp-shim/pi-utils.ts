@@ -30,6 +30,8 @@ export { asRecord, errorMessage } from '@oh-my-pi/pi-utils/type-guards'
 export { formatBytes, formatDuration } from '@oh-my-pi/pi-utils/format'
 export { tryParseJson } from '@oh-my-pi/pi-utils/json'
 export { readBoundedBody } from '@oh-my-pi/pi-utils/bounded-json'
+// 19.4.9 pi-ai error graph imports these fetch-retry helpers through the shim.
+export { isTransientErrnoCode, hasTransientErrnoCode } from '@oh-my-pi/pi-utils/fetch-retry'
 
 /** Environment accessor omp reads as a record (`$env.KEY`). */
 export const $env: Record<string, string | undefined> = new Proxy(

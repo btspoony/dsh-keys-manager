@@ -1,8 +1,8 @@
 /**
  * Generated Factory Droid model table — do not edit by hand.
  *
- * Source: `@oh-my-pi/pi-catalog@19.4.8` `src/compat/rules.json`
- * `providers.factory-droid.seed.models` (84 rows, sha256:1c0297e6ae5dc42a3c30fdf6887dfe8bb89f8856f6d99eb4aab404bb84f6b209).
+ * Source: `@oh-my-pi/pi-catalog@19.4.9` `src/compat/rules.json`
+ * `providers.factory-droid.seed.models` (84 rows, sha256:a84fc0a75332f650f37a74532751dcbb2ea54f6507073f23c42c590e82d14fb2).
  * Regenerate with `pnpm -C packages/llm-omp run generate:catalog`.
  *
  * The rows live in the KDL compat registry because the pinned `models.json`
@@ -22,10 +22,10 @@ import type { FactoryDroidModelRow } from '../omp.js'
 /** Provenance of {@link FACTORY_DROID_MODELS}. */
 export const FACTORY_DROID_CATALOG_SOURCE = {
   package: '@oh-my-pi/pi-catalog',
-  version: '19.4.8',
+  version: '19.4.9',
   file: 'src/compat/rules.json',
   key: 'factory-droid',
-  sourceHash: 'sha256:1c0297e6ae5dc42a3c30fdf6887dfe8bb89f8856f6d99eb4aab404bb84f6b209',
+  sourceHash: 'sha256:a84fc0a75332f650f37a74532751dcbb2ea54f6507073f23c42c590e82d14fb2',
   rowCount: 84,
 } as const
 

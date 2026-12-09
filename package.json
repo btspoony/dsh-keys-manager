@@ -93,9 +93,9 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.2.0-alpha.3",
-    "@oh-my-pi/pi-ai": "19.4.8",
-    "@oh-my-pi/pi-catalog": "19.4.8",
-    "@oh-my-pi/pi-utils": "19.4.8",
+    "@oh-my-pi/pi-ai": "19.4.9",
+    "@oh-my-pi/pi-catalog": "19.4.9",
+    "@oh-my-pi/pi-utils": "19.4.9",
     "@types/node": "^22.20.0",
     "@types/react": "~19.3.3",
     "esbuild": "^0.28.2",
