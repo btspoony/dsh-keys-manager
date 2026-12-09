@@ -20,6 +20,22 @@
 
 import { randomUUID } from 'node:crypto'
 
+// 19.4.9 pi-ai error graph. Copied from @oh-my-pi/pi-utils/fetch-retry
+// because re-exporting that subpath cycles back into this oauth shim.
+const TRANSIENT_ERRNO_CODES =
+  "E(?:PROTO|TIMEOUT|TIMEDOUT|NOTFOUND|NETUNREACH|HOSTUNREACH|AI_AGAIN|CONNABORTED|CONNREFUSED|CONNRESET|PIPE)|UND_ERR_(?:BODY_TIMEOUT|CLOSED|CONNECT_TIMEOUT|HEADERS_TIMEOUT|SOCKET)"
+const TRANSIENT_ERRNO_CODE_PATTERN = new RegExp('^(?:' + TRANSIENT_ERRNO_CODES + ')$', 'i')
+
+export function isTransientErrnoCode(code: string): boolean {
+  return TRANSIENT_ERRNO_CODE_PATTERN.test(code)
+}
+
+export function hasTransientErrnoCode(error: unknown, depth = 0): boolean {
+  if (depth > 2 || typeof error !== 'object' || error === null) return false
+  if ('code' in error && typeof error.code === 'string' && isTransientErrnoCode(error.code)) return true
+  return 'cause' in error && error.cause !== undefined ? hasTransientErrnoCode(error.cause, depth + 1) : false
+}
+
 const SEC = 1000
 const MIN = 60 * SEC
 const HOUR = 60 * MIN

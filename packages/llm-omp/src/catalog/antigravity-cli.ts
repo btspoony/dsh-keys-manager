@@ -1,8 +1,8 @@
 /**
  * Generated Antigravity CLI model table — do not edit by hand.
  *
- * Source: `@oh-my-pi/pi-catalog@19.4.8` `src/models.json` key `antigravity-cli`
- * (8 rows, sha256:39f9fd1a798c84bfe7bd48c23c3bb28f8a7039a8b49973d1fe1f139511eaaca9). Regenerate with `pnpm -C packages/llm-omp run generate:catalog`.
+ * Source: `@oh-my-pi/pi-catalog@19.4.9` `src/models.json` key `antigravity-cli`
+ * (8 rows, sha256:30588cbb1ad6790790c18c779643a5a927ee00fccb98c31cfcef4c0152863a29). Regenerate with `pnpm -C packages/llm-omp run generate:catalog`.
  *
  * The drift gate in `tests/build-antigravity.test.ts` pins the same package version
  * and source hash, so an omp bump fails there before this table can describe
@@ -18,10 +18,10 @@ import type { GoogleModelRow } from '../omp.js'
 /** Provenance of {@link ANTIGRAVITY_CLI_MODELS}. */
 export const ANTIGRAVITY_CLI_CATALOG_SOURCE = {
   package: '@oh-my-pi/pi-catalog',
-  version: '19.4.8',
+  version: '19.4.9',
   file: 'src/models.json',
   key: 'antigravity-cli',
-  sourceHash: 'sha256:39f9fd1a798c84bfe7bd48c23c3bb28f8a7039a8b49973d1fe1f139511eaaca9',
+  sourceHash: 'sha256:30588cbb1ad6790790c18c779643a5a927ee00fccb98c31cfcef4c0152863a29',
   rowCount: 8,
 } as const
 
@@ -38,10 +38,10 @@ export const ANTIGRAVITY_CLI_MODELS: readonly GoogleModelRow[] = [
       "image"
     ],
     "cost": {
-      "input": 0,
-      "output": 0,
-      "cacheRead": 0,
-      "cacheWrite": 0
+      "input": 4,
+      "output": 20,
+      "cacheRead": 0.2,
+      "cacheWrite": 5
     },
     "reasoning": true,
     "identity": {
@@ -71,10 +71,10 @@ export const ANTIGRAVITY_CLI_MODELS: readonly GoogleModelRow[] = [
       "image"
     ],
     "cost": {
-      "input": 0,
-      "output": 0,
-      "cacheRead": 0,
-      "cacheWrite": 0
+      "input": 2,
+      "output": 10,
+      "cacheRead": 0.1,
+      "cacheWrite": 2.5
     },
     "reasoning": true,
     "identity": {
@@ -104,9 +104,9 @@ export const ANTIGRAVITY_CLI_MODELS: readonly GoogleModelRow[] = [
       "image"
     ],
     "cost": {
-      "input": 0,
-      "output": 0,
-      "cacheRead": 0,
+      "input": 0.75,
+      "output": 3.75,
+      "cacheRead": 0.075,
       "cacheWrite": 0
     },
     "reasoning": true,
@@ -137,9 +137,9 @@ export const ANTIGRAVITY_CLI_MODELS: readonly GoogleModelRow[] = [
       "image"
     ],
     "cost": {
-      "input": 0,
-      "output": 0,
-      "cacheRead": 0,
+      "input": 4,
+      "output": 20,
+      "cacheRead": 0.2,
       "cacheWrite": 0
     },
     "reasoning": true,
@@ -169,9 +169,9 @@ export const ANTIGRAVITY_CLI_MODELS: readonly GoogleModelRow[] = [
       "image"
     ],
     "cost": {
-      "input": 0,
-      "output": 0,
-      "cacheRead": 0,
+      "input": 4,
+      "output": 20,
+      "cacheRead": 0.2,
       "cacheWrite": 0
     },
     "reasoning": true,
@@ -201,9 +201,9 @@ export const ANTIGRAVITY_CLI_MODELS: readonly GoogleModelRow[] = [
       "image"
     ],
     "cost": {
-      "input": 0,
-      "output": 0,
-      "cacheRead": 0,
+      "input": 1.5,
+      "output": 7.5,
+      "cacheRead": 0.075,
       "cacheWrite": 0
     },
     "reasoning": true,
@@ -234,9 +234,9 @@ export const ANTIGRAVITY_CLI_MODELS: readonly GoogleModelRow[] = [
       "image"
     ],
     "cost": {
-      "input": 0,
-      "output": 0,
-      "cacheRead": 0,
+      "input": 3,
+      "output": 15,
+      "cacheRead": 0.15,
       "cacheWrite": 0
     },
     "reasoning": true,
@@ -266,8 +266,8 @@ export const ANTIGRAVITY_CLI_MODELS: readonly GoogleModelRow[] = [
       "text"
     ],
     "cost": {
-      "input": 0,
-      "output": 0,
+      "input": 0.09,
+      "output": 0.36,
       "cacheRead": 0,
       "cacheWrite": 0
     },

@@ -21,6 +21,7 @@ export { getAntigravityCliDir } from '@oh-my-pi/pi-utils/dirs'
 // re-export the mime helpers from their subpath and reuse the factory-droid
 // USER_AGENT literal (drift-gated to omp/<pin>).
 export { base64ImageDataFailureReason, parseImageMetadata } from '@oh-my-pi/pi-utils/mime'
+export { matchesShakenText } from '@oh-my-pi/pi-utils/shake-text'
 export { USER_AGENT } from './pi-utils-factory-droid'
 
 export * from './pi-utils'
