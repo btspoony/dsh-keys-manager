@@ -1,8 +1,8 @@
 /**
  * Generated GitLab Duo proxy model table — do not edit by hand.
  *
- * Source: `@oh-my-pi/pi-catalog@19.4.9` `src/models.json` key
- * `gitlab-duo` (16 rows, sha256:30588cbb1ad6790790c18c779643a5a927ee00fccb98c31cfcef4c0152863a29), plus the alias → upstream id
+ * Source: `@oh-my-pi/pi-catalog@19.4.10` `src/models.json` key
+ * `gitlab-duo` (16 rows, sha256:8867ee0a2179c133145a76aaf6381104ad921d42ee2112e54a4f65f7bbf5ebcc), plus the alias → upstream id
  * table parsed from `src/provider-models/special.ts` and the wire per row from
  * `src/compat/rules.json` `behavior.apiRoutes`. Regenerate with
  * `pnpm -C packages/llm-omp run generate:catalog`.
@@ -23,10 +23,10 @@ import type { GitLabDuoModelRow } from '../omp.js'
 /** Provenance of {@link GITLAB_DUO_MODELS}. */
 export const GITLAB_DUO_CATALOG_SOURCE = {
   package: '@oh-my-pi/pi-catalog',
-  version: '19.4.9',
+  version: '19.4.10',
   file: 'src/models.json',
   key: 'gitlab-duo',
-  sourceHash: 'sha256:30588cbb1ad6790790c18c779643a5a927ee00fccb98c31cfcef4c0152863a29',
+  sourceHash: 'sha256:8867ee0a2179c133145a76aaf6381104ad921d42ee2112e54a4f65f7bbf5ebcc',
   rowCount: 16,
 } as const
 
@@ -273,6 +273,7 @@ export const GITLAB_DUO_MODELS: readonly GitLabDuoModelRow[] = [
       "supportsUsageInStreaming": true,
       "usesOpenAIToolCallIdLimit": false,
       "wrapToolResultJson": false,
+      "zaiPreservedThinking": false,
       "zaiReasoningEffortDialect": false
     },
     "maxTokens": 128000
@@ -359,6 +360,7 @@ export const GITLAB_DUO_MODELS: readonly GitLabDuoModelRow[] = [
       "supportsUsageInStreaming": true,
       "usesOpenAIToolCallIdLimit": false,
       "wrapToolResultJson": false,
+      "zaiPreservedThinking": false,
       "zaiReasoningEffortDialect": false
     },
     "maxTokens": 128000
@@ -623,6 +625,7 @@ export const GITLAB_DUO_MODELS: readonly GitLabDuoModelRow[] = [
       "supportsUsageInStreaming": true,
       "usesOpenAIToolCallIdLimit": false,
       "wrapToolResultJson": false,
+      "zaiPreservedThinking": false,
       "zaiReasoningEffortDialect": false
     },
     "maxTokens": 128000
