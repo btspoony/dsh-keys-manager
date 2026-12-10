@@ -1,8 +1,8 @@
 /**
  * Generated Antigravity CLI model table — do not edit by hand.
  *
- * Source: `@oh-my-pi/pi-catalog@19.4.9` `src/models.json` key `antigravity-cli`
- * (8 rows, sha256:30588cbb1ad6790790c18c779643a5a927ee00fccb98c31cfcef4c0152863a29). Regenerate with `pnpm -C packages/llm-omp run generate:catalog`.
+ * Source: `@oh-my-pi/pi-catalog@19.4.10` `src/models.json` key `antigravity-cli`
+ * (9 rows, sha256:8867ee0a2179c133145a76aaf6381104ad921d42ee2112e54a4f65f7bbf5ebcc). Regenerate with `pnpm -C packages/llm-omp run generate:catalog`.
  *
  * The drift gate in `tests/build-antigravity.test.ts` pins the same package version
  * and source hash, so an omp bump fails there before this table can describe
@@ -18,11 +18,11 @@ import type { GoogleModelRow } from '../omp.js'
 /** Provenance of {@link ANTIGRAVITY_CLI_MODELS}. */
 export const ANTIGRAVITY_CLI_CATALOG_SOURCE = {
   package: '@oh-my-pi/pi-catalog',
-  version: '19.4.9',
+  version: '19.4.10',
   file: 'src/models.json',
   key: 'antigravity-cli',
-  sourceHash: 'sha256:30588cbb1ad6790790c18c779643a5a927ee00fccb98c31cfcef4c0152863a29',
-  rowCount: 8,
+  sourceHash: 'sha256:8867ee0a2179c133145a76aaf6381104ad921d42ee2112e54a4f65f7bbf5ebcc',
+  rowCount: 9,
 } as const
 
 /** Every Antigravity CLI model the pinned catalog serves, sorted by id. */
@@ -255,6 +255,29 @@ export const ANTIGRAVITY_CLI_MODELS: readonly GoogleModelRow[] = [
       ],
       "requiresEffort": true
     }
+  },
+  {
+    "id": "gemini-nano-banana-3",
+    "name": "Nano Banana 3",
+    "baseUrl": "https://antigravity.google",
+    "contextWindow": 131072,
+    "maxTokens": 65536,
+    "input": [
+      "text",
+      "image"
+    ],
+    "cost": {
+      "input": 1.5,
+      "output": 30,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "reasoning": false,
+    "identity": {
+      "class": "gemini",
+      "revision": "3.0.0"
+    },
+    "compat": {}
   },
   {
     "id": "gpt-oss-120b-medium",
