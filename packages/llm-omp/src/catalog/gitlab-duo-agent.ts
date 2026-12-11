@@ -1,7 +1,7 @@
 /**
  * Generated GitLab Duo agent model table — do not edit by hand.
  *
- * Source: `@oh-my-pi/pi-catalog@19.4.10` `src/models.json` key
+ * Source: `@oh-my-pi/pi-catalog@19.4.11` `src/models.json` key
  * `gitlab-duo-agent` (1 row, sha256:8867ee0a2179c133145a76aaf6381104ad921d42ee2112e54a4f65f7bbf5ebcc). Regenerate with
  * `pnpm -C packages/llm-omp run generate:catalog`.
  *
@@ -17,7 +17,7 @@ import type { GitLabDuoAgentModelRow } from '../omp.js'
 /** Provenance of {@link GITLAB_DUO_AGENT_MODELS}. */
 export const GITLAB_DUO_AGENT_CATALOG_SOURCE = {
   package: '@oh-my-pi/pi-catalog',
-  version: '19.4.10',
+  version: '19.4.11',
   file: 'src/models.json',
   key: 'gitlab-duo-agent',
   sourceHash: 'sha256:8867ee0a2179c133145a76aaf6381104ad921d42ee2112e54a4f65f7bbf5ebcc',

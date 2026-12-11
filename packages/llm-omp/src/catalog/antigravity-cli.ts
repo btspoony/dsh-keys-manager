@@ -1,7 +1,7 @@
 /**
  * Generated Antigravity CLI model table — do not edit by hand.
  *
- * Source: `@oh-my-pi/pi-catalog@19.4.10` `src/models.json` key `antigravity-cli`
+ * Source: `@oh-my-pi/pi-catalog@19.4.11` `src/models.json` key `antigravity-cli`
  * (9 rows, sha256:8867ee0a2179c133145a76aaf6381104ad921d42ee2112e54a4f65f7bbf5ebcc). Regenerate with `pnpm -C packages/llm-omp run generate:catalog`.
  *
  * The drift gate in `tests/build-antigravity.test.ts` pins the same package version
@@ -18,7 +18,7 @@ import type { GoogleModelRow } from '../omp.js'
 /** Provenance of {@link ANTIGRAVITY_CLI_MODELS}. */
 export const ANTIGRAVITY_CLI_CATALOG_SOURCE = {
   package: '@oh-my-pi/pi-catalog',
-  version: '19.4.10',
+  version: '19.4.11',
   file: 'src/models.json',
   key: 'antigravity-cli',
   sourceHash: 'sha256:8867ee0a2179c133145a76aaf6381104ad921d42ee2112e54a4f65f7bbf5ebcc',

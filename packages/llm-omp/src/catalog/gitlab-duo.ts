@@ -1,7 +1,7 @@
 /**
  * Generated GitLab Duo proxy model table — do not edit by hand.
  *
- * Source: `@oh-my-pi/pi-catalog@19.4.10` `src/models.json` key
+ * Source: `@oh-my-pi/pi-catalog@19.4.11` `src/models.json` key
  * `gitlab-duo` (16 rows, sha256:8867ee0a2179c133145a76aaf6381104ad921d42ee2112e54a4f65f7bbf5ebcc), plus the alias → upstream id
  * table parsed from `src/provider-models/special.ts` and the wire per row from
  * `src/compat/rules.json` `behavior.apiRoutes`. Regenerate with
@@ -23,7 +23,7 @@ import type { GitLabDuoModelRow } from '../omp.js'
 /** Provenance of {@link GITLAB_DUO_MODELS}. */
 export const GITLAB_DUO_CATALOG_SOURCE = {
   package: '@oh-my-pi/pi-catalog',
-  version: '19.4.10',
+  version: '19.4.11',
   file: 'src/models.json',
   key: 'gitlab-duo',
   sourceHash: 'sha256:8867ee0a2179c133145a76aaf6381104ad921d42ee2112e54a4f65f7bbf5ebcc',

@@ -1,7 +1,7 @@
 {
-  "ompVersion": "19.4.10",
-  "piCatalogVersion": "19.4.10",
-  "piUtilsVersion": "19.4.10",
+  "ompVersion": "19.4.11",
+  "piCatalogVersion": "19.4.11",
+  "piUtilsVersion": "19.4.11",
   "esbuildVersion": "0.28.2",
   "entries": {
     "devin": {
@@ -52,7 +52,7 @@
       "entry": "lib/omp/factory-droid.mjs",
       "metafile": "lib/omp/factory-droid.metafile.json",
       "moduleCount": 249,
-      "bytes": 2351082,
+      "bytes": 2351114,
       "piUtilsShim": "scripts/omp-shim/pi-utils-factory-droid.ts",
       "shimImports": {
         "pi-utils": [
@@ -109,7 +109,7 @@
       "entry": "lib/omp/gitlab-duo.mjs",
       "metafile": "lib/omp/gitlab-duo.metafile.json",
       "moduleCount": 285,
-      "bytes": 2992763,
+      "bytes": 2992795,
       "piUtilsShim": "scripts/omp-shim/pi-utils-gitlab-duo.ts",
       "shimImports": {
         "pi-utils": [

@@ -1,7 +1,7 @@
 {
-  "ompVersion": "19.4.10",
-  "piCatalogVersion": "19.4.10",
-  "piUtilsVersion": "19.4.10",
+  "ompVersion": "19.4.11",
+  "piCatalogVersion": "19.4.11",
+  "piUtilsVersion": "19.4.11",
   "esbuildVersion": "0.28.2",
   "entry": "lib/omp-oauth/oauth.mjs",
   "moduleCount": 40,
