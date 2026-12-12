@@ -23,5 +23,10 @@ export { getAntigravityCliDir } from '@oh-my-pi/pi-utils/dirs'
 export { base64ImageDataFailureReason, parseImageMetadata } from '@oh-my-pi/pi-utils/mime'
 export { matchesShakenText } from '@oh-my-pi/pi-utils/shake-text'
 export { USER_AGENT } from './pi-utils-factory-droid'
+// 19.5.0's Antigravity conversation store imports openSqliteReader from the
+// pi-utils barrel. The published sqlite module pulls bun:sqlite and the native
+// lock shim, which this Node build must not load, so the reader is the same
+// open-existing behavior on the bun-sqlite stand-in.
+export { openSqliteReader } from './bun-sqlite'
 
 export * from './pi-utils'
