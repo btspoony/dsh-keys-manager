@@ -2,6 +2,17 @@
 
 All notable changes to dsh-keys-manager are documented here. Assembled from `.changes/unreleased/` fragments by the release-prep workflow.
 
+## [0.5.0] - 2026-12-12
+
+### Changed
+
+- Build-time @oh-my-pi/pi-ai, pi-catalog, and pi-utils pins move from 19.4.9 to 19.4.10, with matching pnpm-workspace.yaml minimumReleaseAgeExclude rows. Generated catalogs follow the new pin: Antigravity CLI grows from 8 to 9 rows with `gemini-nano-banana-3`; factory-droid seed stays 84. The factory-droid USER_AGENT literal follows the pin (`omp/19.4.10`). 19.4.10's pi-ai and pi-catalog protobuf/devin wire import `isArrayBufferBacked` and `asUnsharedBytes` from `@oh-my-pi/pi-utils/bytes`, so the transport pi-utils shim re-exports those helpers. 19.4.10's coding-agent notes list breaking changes around Bash `async`, `bash.reapBackground`, and conversation-scoped extension widgets; this repo does not use them.
+- 构建期 @oh-my-pi/pi-ai、pi-catalog、pi-utils pin 从 19.4.9 升到 19.4.10，并同步 pnpm-workspace.yaml 的 minimumReleaseAgeExclude。生成的目录跟随新 pin：Antigravity CLI 从 8 行增至 9 行，新增 `gemini-nano-banana-3`；factory-droid seed 仍为 84。factory-droid 的 USER_AGENT 字面量跟随 pin（`omp/19.4.10`）。19.4.10 的 pi-ai / pi-catalog protobuf 与 devin wire 会经 shim 导入 `isArrayBufferBacked` 与 `asUnsharedBytes`，传输层 pi-utils shim 从 `@oh-my-pi/pi-utils/bytes` 重新导出它们。19.4.10 的 coding-agent 说明有破坏性变更：Bash `async`、`bash.reapBackground` 与按会话作用域的 extension widget，本仓库未使用。
+- Build-time @oh-my-pi/pi-ai, pi-catalog, and pi-utils pins move from 19.4.10 to 19.5.1 on the root package and packages/llm-omp, with matching pnpm-workspace.yaml minimumReleaseAgeExclude rows retargeted to the exact 19.5.1 cohort. pnpm lock re-resolves that cohort to 19.5.1. Generated catalogs and extra-capabilities follow the new pin; row counts are unchanged (Antigravity CLI 9, factory-droid seed 84). The factory-droid USER_AGENT literal follows the pin (omp/19.5.1). 19.5.0 adds openSqliteReader to the Antigravity conversation store; the Antigravity pi-utils shim now provides that reader on the existing bun-sqlite stand-in, and the stand-in gains run plus a create:false guard so a missing store is not created. 19.5.0 also removes StreamOptions.relocateDemotedReasoning, replaces the prompt-cache-prewarm axis, and removes getSessionOwnersDir(); this repo does not reference them.
+- 构建期 @oh-my-pi/pi-ai、pi-catalog、pi-utils pin 在根目录与 packages/llm-omp 从 19.4.10 升到 19.5.1，并同步 pnpm-workspace.yaml 的 minimumReleaseAgeExclude 到精确的 19.5.1 这一组。pnpm lock 将该组重新解析到 19.5.1。生成的目录与 extra-capabilities 跟随新 pin；行数不变（Antigravity CLI 9，factory-droid 仍为 84）。factory-droid 的 USER_AGENT 字面量跟随 pin（omp/19.5.1）。19.5.0 的 Antigravity 会话库改为导入 openSqliteReader；Antigravity 的 pi-utils shim 在现有 bun-sqlite 替身上提供该读取器，并为替身补上 run 和 create:false 保护，避免缺失的库被新建。19.5.0 还移除了 StreamOptions.relocateDemotedReasoning、替换了 prompt-cache-prewarm 轴，并移除了 getSessionOwnersDir()；本仓库未引用这些接口。
+- Upgrade the `@deepseek-ai/dsh-*` peer surface (root and `packages/llm-omp`) to `0.3.0-rc.1`, `@deepseek-ai/cordis` to `4.2.0`, and `@deepseek-ai/schemastery` to `3.20.0`; the 0.3.0-rc.1 line declares the same public APIs this plugin uses, so no source change is needed.
+- 根包与 `packages/llm-omp` 的 `@deepseek-ai/dsh-*` peer 升到 `0.3.0-rc.1`，`@deepseek-ai/cordis` 升到 `4.2.0`，`@deepseek-ai/schemastery` 升到 `3.20.0`；本插件使用的公开 API 在 0.3.0-rc.1 未变，因此无需改源码。
+
 ## [0.5.0-alpha.1] - 2026-12-09
 
 ### Changed
