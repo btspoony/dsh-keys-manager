@@ -9,7 +9,7 @@
  *
  * @module dsh-llm-omp-transports/omp-shim/bun-sqlite
  */
-import { DatabaseSync } from 'node:sqlite'
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { existsSync, openSync, readSync, closeSync } from 'node:fs'
 
 /** Options Bun accepts when opening a store. */
@@ -54,7 +54,7 @@ export class Database {
   }
 
   /** Bun's db.run(sql, params) for positional statements such as VACUUM INTO ?. */
-  run(sql: string, params: unknown[] = []): void {
+  run(sql: string, params: SQLInputValue[] = []): void {
     this.#db.prepare(sql).run(...params)
   }
 
@@ -100,6 +100,8 @@ export function openSqliteReader(filePath: string, { queryOnly = true }: SqliteR
 }
 
 function walSidecarsMissing(filePath: string): boolean {
+  // An absent store must reach the create:false guard (SQLITE_CANTOPEN), not leak openSync's ENOENT.
+  if (!existsSync(filePath)) return false
   const formatVersions = new Uint8Array(2)
   const fd = openSync(filePath, 'r')
   try {
